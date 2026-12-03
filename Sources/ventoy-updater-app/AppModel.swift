@@ -116,7 +116,7 @@ final class AppModel: ObservableObject {
         }
     }
 
-    nonisolated static func promptReplace(old oldName: String, candidate: UpdateCandidate) -> ReplaceChoice {
+    static func promptReplace(old oldName: String, candidate: UpdateCandidate) -> ReplaceChoice {
         let alert = NSAlert()
         alert.messageText = "Replace \(oldName)?"
         alert.informativeText = "\(candidate.fileName) (v\(candidate.version)) is downloaded on the Ventoy volume.\nReplace the old ISO, or keep both?"
