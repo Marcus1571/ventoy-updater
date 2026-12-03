@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 1.0.4 — 2026-12-03
+
+Behavior change: About page layout — wider and much shorter, no more tall narrow
+window clashing with smaller screens.
+
+- `Sources/ventoy-updater-app/AboutView.swift` — 440 pt wide (was 300): the PayPal
+  QR now sits beside the tier buttons inside the Support card, and the Report a
+  Bug and License & code cards share a row. Height drops from ~1250 to ~570 pt.
+- `Sources/ventoy-updater-app/AppDelegate.swift` — About window content rect
+  440×620, miniaturizable.
+- `STATUS.md` — layout verified by screenshot.
+
 ## 1.0.3 — 2026-12-03
 
 Behavior change: legal disclaimer (README + About page), and all links to Ventoy

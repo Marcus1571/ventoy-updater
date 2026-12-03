@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v1.0.3 — legal disclaimer + derefered Ventoy links on the published app)
+## Now (v1.0.4 — compact wide About page on the published app)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy

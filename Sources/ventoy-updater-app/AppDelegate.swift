@@ -32,8 +32,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The About mini page opens from the app menu (and via ⌘, — standard shortcut).
     @objc func showAbout() {
         if aboutWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 640),
-                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 620),
+                             styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "About Ventoy Updater"
             w.contentView = NSHostingView(rootView: AboutView())
             w.center()

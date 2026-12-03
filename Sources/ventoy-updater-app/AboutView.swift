@@ -28,8 +28,10 @@ struct AboutView: View {
                 }
             }
             supportCard
-            bugCard
-            licenseCard
+            HStack(alignment: .top, spacing: 10) {
+                bugCard
+                licenseCard
+            }
             Divider()
             Text("Keep the ISOs on a Ventoy USB stick current — parse, check official sources, download straight onto the stick, replace or keep both.")
                 .font(.footnote).foregroundColor(.secondary)
@@ -38,7 +40,7 @@ struct AboutView: View {
             disclaimer
         }
         .padding(20)
-        .frame(width: 300)
+        .frame(width: 440)
     }
 
     /// Legal disclaimer: independent, unofficial, no affiliation or endorsement,
@@ -75,29 +77,32 @@ struct AboutView: View {
         .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 10))
     }
 
-    /// Donation card: PayPal.me QR + tier buttons + tappable link (phones can't
-    /// scan their own screen, so the link matters).
+    /// Donation card: PayPal.me QR beside the tier buttons + tappable link
+    /// (phones can't scan their own screen, so the link matters). Horizontal to
+    /// keep the window compact.
     private var supportCard: some View {
         card(badge: "heart.fill", tint: .blue, title: "Support Ventoy Updater") {
-            VStack(spacing: 10) {
+            HStack(alignment: .top, spacing: 14) {
                 if let url = Bundle.main.url(forResource: "paypal-qr", withExtension: "png"),
                    let qr = NSImage(contentsOf: url) {
                     Image(nsImage: qr)
                         .resizable()
                         .interpolation(.high)
-                        .frame(width: 88, height: 88)
+                        .frame(width: 96, height: 96)
                         .accessibilityLabel("PayPal donation QR code")
                 }
-                tierButtons
-                Link("paypal.me/marcodalmoro",
-                     destination: URL(string: "https://paypal.me/marcodalmoro")!)
-                    .font(.caption)
-                Text("Scan the code, tap the link, or pick a coffee — a coffee (€1), a burger (€5), a sushi night (€10). Thank you!")
-                    .font(.caption2).foregroundColor(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)   // must wrap, not truncate
-                    .multilineTextAlignment(.center)
+                VStack(spacing: 8) {
+                    tierButtons
+                    Link("paypal.me/marcodalmoro",
+                         destination: URL(string: "https://paypal.me/marcodalmoro")!)
+                        .font(.caption)
+                    Text("Scan the code, tap the link, or pick a coffee — a coffee (€1), a burger (€5), a sushi night (€10). Thank you!")
+                        .font(.caption2).foregroundColor(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)   // must wrap, not truncate
+                        .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: .infinity)
         }
     }
 
