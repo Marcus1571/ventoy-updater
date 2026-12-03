@@ -1,0 +1,27 @@
+# ventoy-updater
+
+A native macOS app for keeping the ISOs on a [Ventoy](https://www.ventoy.net/) USB disk
+current. Plug the stick in and it reads the ISOs — not just file names, but the real
+OS, version, architecture and variant carried in each name — checks each distro's
+official source for a newer release, and downloads the new ISO **straight onto the
+Ventoy volume**, never onto the Mac. At the end you choose: **Replace** (old ISO gone,
+new one in place) or keep both.
+
+It ships with verified update rules for Ubuntu (LTS), Debian, Fedora, Arch Linux,
+Tails, Alpine, Kali and Linux Mint. Anything it can't recognize is still listed; its
+parsing engine and every rule live in one editable catalog — [KB.md](KB.md) documents
+the schema, [STATUS.md](STATUS.md) where development stands.
+
+Also included: a scriptable CLI with the same engine (`list`, `check`,
+`download <index> [--replace]`) — see [KB.md#running](KB.md#running).
+
+## Build
+
+SwiftPM only, no Xcode project:
+
+```bash
+swift build -c release
+./Scripts/make-bundle.sh   # → build/Ventoy Updater.app
+```
+
+MIT licensed.

@@ -1,0 +1,48 @@
+import Foundation
+
+/// A parsed ISO entry as shown in the GUI.
+public struct ParsedISO: Identifiable, Hashable {
+    public let id: String          // stable id: volume name + file name
+    public let fileName: String    // full file name on disk, e.g. "ubuntu-24.04.3-desktop-amd64.iso"
+    public let fileURL: URL
+    public let sizeBytes: Int64
+    public let osName: String      // pretty OS name, e.g. "Ubuntu"
+    public let distroID: String    // catalog rule id, "" when unknown
+    public let version: String     // parsed version, "" when unknown
+    public let arch: String        // normalized arch: x86_64 / aarch64 / i386 / ""
+    public let variant: String     // desktop / server / netinst / live / installer / "" when unknown
+    public let rawName: String     // stem of the file, for the "unknown" fallback
+
+    public var displayName: String {
+        if osName.isEmpty { return rawName }
+        if variant.isEmpty { return osName }
+        return "\(osName) \(variant.capitalized)"
+    }
+}
+
+/// A newer release found by an update check.
+public struct UpdateCandidate: Hashable {
+    public let version: String
+    public let url: URL
+    public let fileName: String
+    public let sizeBytes: Int64?   // nil when the source does not publish a size
+    public let sha256: String?     // nil when the source does not publish a hash
+}
+
+/// State of one row after an update check.
+public enum UpdateState: Hashable {
+    case unchecked
+    case checking
+    case upToDate
+    case updateAvailable(UpdateCandidate)
+    case noUpdateSource        // parsed, but the catalog rule has no check
+    case unknown               // no catalog rule matched
+    case checkFailed(String)
+}
+
+/// One mounted Ventoy data volume.
+public struct VentoyVolume: Hashable {
+    public let url: URL
+    public let name: String
+    public let freeBytes: Int64
+}

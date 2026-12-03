@@ -1,0 +1,132 @@
+import SwiftUI
+import VentoyUpdaterCore
+
+struct AppView: View {
+    @ObservedObject var model: AppModel
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            Divider()
+            List(model.entries) { row in
+                RowView(row: row, model: model)
+            }
+            Divider()
+            footer
+        }
+        .frame(minWidth: 860, minHeight: 520)
+    }
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(model.volumeName.map { "Ventoy volume: \($0)" } ?? "No Ventoy volume")
+                    .font(.headline)
+                if model.volumeName != nil {
+                    Text("\(model.humanSize(model.freeBytes)) free")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer()
+            Button("Rescan") { Task { await model.scan() } }
+                .disabled(model.busy)
+            Button(model.hasChecked ? "Recheck updates" : "Check for updates") {
+                Task { await model.checkAll() }
+            }
+            .disabled(model.busy || model.entries.isEmpty)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+    }
+
+    private var footer: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let progress = model.downloadProgress {
+                let expected = progress.expected ?? 0
+                let fraction = expected > 0 ? Double(progress.written) / Double(expected) : 0
+                ProgressView(value: min(max(fraction, 0), 1))
+                Text("Downloading… \(model.humanSize(progress.written))" +
+                     (expected > 0 ? " / \(model.humanSize(expected))" : ""))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Text(model.status)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private extension AppModel {
+    var hasChecked: Bool {
+        entries.contains { !$0.state.isUncheckedLike }
+    }
+}
+
+extension UpdateState {
+    var isUncheckedLike: Bool {
+        switch self {
+        case .unchecked, .unknown, .noUpdateSource: return true
+        default: return false
+        }
+    }
+}
+
+struct RowView: View {
+    let row: Row
+    let model: AppModel
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    Text(row.parsed.displayName).font(.headline)
+                    if !row.parsed.version.isEmpty {
+                        Text("v\(row.parsed.version)").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                    if !row.parsed.arch.isEmpty {
+                        Text(row.parsed.arch).font(.caption2).padding(3)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Color.blue.opacity(0.12)))
+                    }
+                    if !row.parsed.variant.isEmpty {
+                        Text(row.parsed.variant).font(.caption2).padding(3)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Color.purple.opacity(0.10)))
+                    }
+                }
+                Text(row.parsed.fileName).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            stateView
+            if case .updateAvailable = row.state {
+                Button("Download") { Task { await model.download(row) } }
+                    .disabled(model.busy)
+            }
+        }
+        .padding(.vertical, 2)
+    }
+
+    @ViewBuilder
+    private var stateView: some View {
+        switch row.state {
+        case .unchecked:
+            Text("").foregroundStyle(.secondary)
+        case .checking:
+            Text("checking…").font(.caption).foregroundStyle(.secondary)
+        case .upToDate:
+            Text("up to date").font(.caption).foregroundStyle(.green)
+        case .updateAvailable(let candidate):
+            Text("update: v\(candidate.version)")
+                .font(.caption).fontWeight(.semibold).foregroundStyle(.orange)
+        case .noUpdateSource:
+            Text("no update source").font(.caption).foregroundStyle(.secondary)
+        case .unknown:
+            Text("unrecognized").font(.caption).foregroundStyle(.secondary)
+        case .checkFailed(let message):
+            Text("check failed: \(message)").font(.caption).foregroundStyle(.red)
+        }
+    }
+}

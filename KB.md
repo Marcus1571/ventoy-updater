@@ -1,0 +1,53 @@
+# KB — ventoy-updater
+
+## Feature map
+
+| Capability | Where |
+|---|---|
+| Find Ventoy volumes | `VentoyDisk.discover()` — volume whose whole disk has a `VTOYEFI` partition (via `diskutil info -plist` + `diskutil list -plist`) |
+| List ISOs | `VentoyDisk.isoFiles(in:)` — top-level `*.iso` with sizes |
+| Parse a file name | `ISOParser.parse(fileName:sizeBytes:fileURL:catalog:)` → OS name, version, arch, variant; generic fallback keeps unknown names visible |
+| Check for a newer release | `UpdateChecker.latest(for:rule:)` |
+| Download onto the stick | `Downloader.download(candidate:volume:progress:)` — streams into `<volume>/.ventoy-updater-tmp/<name>.part` |
+| Finish the update | `Downloader.replace(oldURL:downloadedTemp:)` or `.keepBoth(...)` — old ISO only removed *after* the new one is on the volume and verified |
+
+## Catalog schema (`Sources/VentoyUpdaterCore/Resources/Catalog.json`)
+
+Rule fields: `id`, `name`, `match` (any substring, case-insensitive; first rule wins —
+order the array most-specific first), `notMatch` (optional exclusions),
+`versionPattern` / `variantPattern` (optional overrides of the generic regexes),
+`check` (null = parse-only, GUI shows "no update source").
+
+`check` fields:
+- `kind`: `listing` | `fedoraReleases` | `tailsLatest`
+- `url`: source; `{arch}` is substituted (default tokens: x86_64→amd64, aarch64→arm64,
+  i386→i386; override per rule with `archDirTokens`)
+- `versionDirPattern`: optional stage-1 walk — regex over hrefs (group 1 = version),
+  e.g. `^([0-9]+\.[0-9]+)/$`; the stage-2 URL is `url + <best href>`
+- `versionDirFilter`: `lts` = even year + minor `.04` (Ubuntu)
+- `isoPattern`: final-stage href filter (anchors may use the trailing `/` or `.iso$`)
+- `archFilter`: true = only hrefs whose arch token matches the parsed ISO arch
+- `variantPreference`: fedoraReleases only, when the disk ISO has no parseable variant
+
+Version comparison is numeric-aware (`1.10` > `1.9`, `2026.12` > `2026.3`). Candidates
+with `rc`/`beta`/`alpha`/`test` in the version are never selected.
+
+## Supported distros (v1)
+
+Ubuntu (LTS only), Debian, Fedora, Arch Linux, Tails, Alpine, Kali, Linux Mint — every
+source verified live 2026-12-03 (see `findings.md`). Windows ISOs parse (name/version/
+arch) but have no update source: Microsoft has no direct official ISO download.
+
+## Running
+
+```bash
+swift build -c release                 # the first Mac-side step
+.build/release/ventoy-updater-cli list|check|download <index> [--replace]
+./Scripts/make-bundle.sh               # → build/Ventoy Updater.app
+```
+
+Rich logging: `os_log` (subsystem `org.ventoy-updater`) plus
+`~/Library/Logs/ventoy-updater.log`.
+
+User catalog override (whole-file replacement):
+`~/Library/Application Support/ventoy-updater/catalog.json`.

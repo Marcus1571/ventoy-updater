@@ -1,0 +1,134 @@
+import SwiftUI
+import VentoyUpdaterCore
+
+struct Row: Identifiable {
+    let id = UUID()
+    let parsed: ParsedISO
+    var state: UpdateState
+}
+
+enum ReplaceChoice {
+    case replace
+    case keepBoth
+}
+
+@MainActor
+final class AppModel: ObservableObject {
+    @Published var entries: [Row] = []
+    @Published var volumeName: String?
+    @Published var freeBytes: Int64 = 0
+    @Published var status = "Insert the Ventoy stick, then click Rescan."
+    @Published var busy = false
+    @Published var downloadProgress: (written: Int64, expected: Int64?)?
+
+    var volumes: [VentoyVolume] = []
+
+    // MARK: - scan
+
+    func scan() async {
+        busy = true
+        status = "Scanning for Ventoy volumes…"
+        let volumes = VentoyDisk.discover()
+        defer { busy = false }
+        self.volumes = volumes
+        guard let volume = volumes.first else {
+            volumeName = nil
+            freeBytes = 0
+            entries = []
+            status = "No Ventoy volume found. Insert the stick and click Rescan."
+            return
+        }
+        volumeName = volume.name
+        freeBytes = volume.freeBytes
+        let catalog = DistroCatalog()
+        let files = VentoyDisk.isoFiles(in: volume.url)
+        entries = files.map { file in
+            let parsed = ISOParser.parse(fileName: file.url.lastPathComponent, sizeBytes: file.size,
+                                         fileURL: file.url, catalog: catalog)
+            return Row(parsed: parsed, state: .unchecked)
+        }
+        status = "\(volume.name): \(entries.count) ISO(s), \(humanSize(volume.freeBytes)) free"
+    }
+
+    // MARK: - update check
+
+    func checkAll() async {
+        busy = true
+        defer { busy = false }
+        status = "Checking for newer releases…"
+        let catalog = DistroCatalog()
+        var updates = 0
+        for index in entries.indices {
+            let parsed = entries[index].parsed
+            guard let rule = catalog.rule(for: parsed.fileName) else {
+                entries[index].state = .unknown
+                continue
+            }
+            guard rule.check != nil else {
+                entries[index].state = .noUpdateSource
+                continue
+            }
+            entries[index].state = .checking
+            do {
+                let candidate = try await UpdateChecker.latest(for: parsed, rule: rule)
+                if let candidate, VersionCompare.isNewer(candidate.version, parsed.version) {
+                    entries[index].state = .updateAvailable(candidate)
+                    updates += 1
+                } else {
+                    entries[index].state = .upToDate
+                }
+            } catch {
+                entries[index].state = .checkFailed(error.localizedDescription)
+            }
+        }
+        status = updates == 0 ? "Everything is up to date."
+            : "\(updates) update(s) available."
+    }
+
+    // MARK: - download + replace
+
+    func download(_ row: Row) async {
+        guard case .updateAvailable(let candidate) = row.state else { return }
+        guard let volume = volumes.first else { return }
+        busy = true
+        status = "Downloading \(candidate.fileName) onto the Ventoy volume…"
+        defer { downloadProgress = nil; busy = false }
+        do {
+            let temp = try await Downloader.download(candidate: candidate, volume: volume) { written, expected in
+                Task { @MainActor in
+                    self.downloadProgress = (written, expected)
+                }
+            }
+            downloadProgress = nil
+            let choice = Self.promptReplace(old: row.parsed.fileName, candidate: candidate)
+            switch choice {
+            case .replace:
+                try Downloader.replace(oldURL: row.parsed.fileURL, downloadedTemp: temp)
+                status = "Replaced \(row.parsed.fileName) with \(candidate.fileName)."
+            case .keepBoth:
+                try Downloader.keepBoth(oldURL: row.parsed.fileURL, downloadedTemp: temp)
+                status = "Kept both: \(row.parsed.fileName) + \(candidate.fileName)."
+            }
+            await scan()
+            await checkAll()
+        } catch {
+            status = "Download failed: \(error.localizedDescription)"
+        }
+    }
+
+    nonisolated static func promptReplace(old oldName: String, candidate: UpdateCandidate) -> ReplaceChoice {
+        let alert = NSAlert()
+        alert.messageText = "Replace \(oldName)?"
+        alert.informativeText = "\(candidate.fileName) (v\(candidate.version)) is downloaded on the Ventoy volume.\nReplace the old ISO, or keep both?"
+        alert.addButton(withTitle: "Replace")
+        alert.addButton(withTitle: "Keep both")
+        let response = alert.runModal()
+        return response == .alertFirstButtonReturn ? .replace : .keepBoth
+    }
+
+    // MARK: - formatting
+
+    func humanSize(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+}
