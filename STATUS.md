@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v1.0.4 — compact wide About page on the published app)
+## Now (v1.0.5 — window returns on dock click / menu after close)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -15,7 +15,9 @@ tier buttons, bug link, MIT/license card) and a proper app menu. 1.0.1 fixed the
 distribution signing (nested CLI binary must be signed before the bundle);
 1.0.2 fixes an About-window crash on reopen (`isReleasedWhenClosed`); 1.0.3 adds
 the non-affiliation disclaimer (README + About) and sends every link to Ventoy
-through the href.li dereferer (no referrer leaks to ventoy.net).
+through the href.li dereferer (no referrer leaks to ventoy.net); 1.0.4 makes the
+About page a compact 440×570 layout; 1.0.5 makes the main window reachable again
+after closing (dock reopen + a Show Ventoy Updater menu item, ⌘1).
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
 - `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh

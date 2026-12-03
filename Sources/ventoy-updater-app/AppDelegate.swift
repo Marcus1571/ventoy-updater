@@ -29,6 +29,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         Task { await model.scan() }
     }
 
+    /// Closing the main window must not strand the app without a way back:
+    /// a dock click (or `open` on a running app) sends a reopen event.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { showMainWindow() }
+        return true
+    }
+
+    @objc func showMainWindow() {
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
     /// The About mini page opens from the app menu (and via ⌘, — standard shortcut).
     @objc func showAbout() {
         if aboutWindow == nil {
@@ -53,6 +65,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(withTitle: "About Ventoy Updater",
                         action: #selector(showAbout), keyEquivalent: ",")
         appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Show Ventoy Updater",
+                        action: #selector(showMainWindow), keyEquivalent: "1")
         appMenu.addItem(withTitle: "Quit Ventoy Updater",
                         action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return mainMenu

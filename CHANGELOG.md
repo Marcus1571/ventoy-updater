@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 1.0.5 — 2026-12-03
+
+Behavior change: closing the main window no longer strands the app without it.
+
+- `Sources/ventoy-updater-app/AppDelegate.swift` — `applicationShouldHandleReopen`
+  shows the main window when a dock click (or `open` on a running instance) finds
+  no visible window, and a new app-menu item **Show Ventoy Updater** (⌘1) does the
+  same from the menu. Previously, closing the window left the app running with no
+  way back except quitting — the dock icon click appeared to do nothing.
+- `STATUS.md` — verified live: close window → reopen event and menu item each
+  restore it.
+
 ## 1.0.4 — 2026-12-03
 
 Behavior change: About page layout — wider and much shorter, no more tall narrow
