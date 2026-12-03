@@ -18,6 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.title = "Ventoy Updater"
         window.contentView = hosting
         window.center()
+        window.isReleasedWhenClosed = false   // AppKit default true: closing must not deallocate what ARC owns
         self.window = window
         NSApp.mainMenu = Self.buildMenu()
     }
@@ -36,6 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.title = "About Ventoy Updater"
             w.contentView = NSHostingView(rootView: AboutView())
             w.center()
+            w.isReleasedWhenClosed = false   // AppKit default true: closing must not deallocate what ARC owns
             aboutWindow = w
         }
         aboutWindow?.makeKeyAndOrderFront(nil)

@@ -1,5 +1,20 @@
 # findings
 
+## 2026-12-03 — About-window crash in 1.0.1 (fixed in 1.0.2)
+
+Operator crash report: opening About a second time (after closing it once) crashed
+with EXC_BAD_ACCESS / possible pointer-authentication failure inside
+`objc_msgSend(makeKeyAndOrderFront:)` from `AppDelegate.showAbout()`.
+
+Cause: AppKit's `NSWindow.isReleasedWhenClosed` defaults to **true** — closing a
+window makes AppKit release it, on top of ARC's strong reference in
+`aboutWindow`. The stored optional then pointed at freed memory. The main window
+had the same latent bug (never triggered: the app has no reopen path yet).
+
+Fix: `isReleasedWhenClosed = false` on both windows. Verified live: open About →
+close → open again → window shows, process alive. Lesson: every NSWindow held by
+a Swift property in a hand-built (no-nib) app needs this flag set explicitly.
+
 ## 2026-12-03 — v1.0.0 notarization (first distribution DMG)
 
 `Scripts/make-dmg.sh` (copied from dotbar's pipeline, shared `diskledplus-notary`

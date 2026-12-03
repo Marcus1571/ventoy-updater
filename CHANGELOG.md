@@ -1,5 +1,18 @@
 # CHANGELOG
 
+## 1.0.2 — 2026-12-03
+
+Behavior change: crash fix — the About window could be opened only once per launch.
+
+- `Sources/ventoy-updater-app/AppDelegate.swift` — set `isReleasedWhenClosed = false`
+  on both the main and the About window. AppKit windows default to releasing
+  themselves when closed; with ARC also owning them, closing the About window
+  over-released it and the second "About" click sent `makeKeyAndOrderFront:` to
+  freed memory (EXC_BAD_ACCESS in `objc_msgSend`, crash report verified against
+  the released 1.0.1 build). Windows now survive close/reopen for the app's
+  lifetime.
+- `findings.md` — crash record.
+
 ## 1.0.1 — 2026-12-03
 
 Behavior change: none (build-script fixes needed to make the 1.0.0 DMG notarizable;
