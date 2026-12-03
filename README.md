@@ -15,7 +15,7 @@ parsing engine and every rule live in one editable catalog — [KB.md](KB.md) do
 the schema, [STATUS.md](STATUS.md) where development stands.
 
 Also included: a scriptable CLI with the same engine (`list`, `check`,
-`download <index> [--replace]`) — see [KB.md#running](KB.md#running).
+`download <index> [--lts] [--replace]`) — see [KB.md#running](KB.md#running).
 
 ## Build
 

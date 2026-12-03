@@ -7,7 +7,7 @@
 | Find Ventoy volumes | `VentoyDisk.discover()` — volume whose whole disk (`ParentWholeDisk` from `diskutil info -plist`) carries Ventoy's marker partition in `diskutil list -plist`: named `VTOYEFI` (GPT install) or unnamed type `0xEF` of exactly 32 MiB (MBR install; macOS mounts no file system there) |
 | List ISOs | `VentoyDisk.isoFiles(in:)` — top-level `*.iso` with sizes, skipping AppleDouble `._*` sidecars macOS writes on exFAT |
 | Parse a file name | `ISOParser.parse(fileName:sizeBytes:fileURL:catalog:)` → OS name, version, arch, variant; generic fallback keeps unknown names visible |
-| Check for a newer release | `UpdateChecker.latest(for:rule:)` |
+| Check for a newer release | `UpdateChecker.state(for:rule:)` → up to date / no matching release / update (+ optional LTS alternative); built on `latest` and `latestLTS` |
 | Download onto the stick | `Downloader.download(candidate:volume:progress:)` — streams into `<volume>/.ventoy-updater-tmp/<name>.part` |
 | Finish the update | `Downloader.replace(oldURL:downloadedTemp:)` or `.keepBoth(...)` — old ISO only removed *after* the new one is on the volume and verified |
 
@@ -19,7 +19,7 @@ order the array most-specific first), `notMatch` (optional exclusions),
 `check` (null = parse-only, GUI shows "no update source").
 
 `check` fields:
-- `kind`: `listing` | `fedoraReleases` | `tailsLatest` | `sourceforgeRss`
+- `kind`: `listing` | `fedoraReleases` | `tailsLatest` | `sourceforgeRss` | `microsoftIso` ([Windows](#windows-microsoftiso-microsoftisoswift))
   (`sourceforgeRss`: a SourceForge project feed, `…/rss?path=/<dir>`; each file comes
   from `<media:content url="…/<file>/download" filesize="N">`, so size is known up front
   and the `/download` link redirects to a mirror)
@@ -90,7 +90,7 @@ Every source verified live 2026-12-03 (see `findings.md`).
 
 ```bash
 swift build -c release                 # the first Mac-side step
-.build/release/ventoy-updater-cli list|check|download <index> [--replace]
+.build/release/ventoy-updater-cli list|check|download <index> [--lts] [--replace]
 ./Scripts/make-bundle.sh               # → build/Ventoy Updater.app
 ```
 
