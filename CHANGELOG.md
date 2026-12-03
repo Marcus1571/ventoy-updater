@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 1.0.0 — 2026-12-03
+
+Behavior change: first public distribution — Developer ID signed, notarized DMG,
+About page with the standard support cards, app menu.
+
+- `Scripts/make-dmg.sh` — new: the distribution pipeline (same as dotbar/usagebar/
+  diskled-plus): rebuilds the bundle with the Developer ID identity (hardened
+  runtime + timestamp), stages app + /Applications symlink, `hdiutil create`
+  UDZO, signs the DMG container, submits to Apple via the shared
+  `diskledplus-notary` keychain profile, staples and validates.
+- `Scripts/make-bundle.sh` — `SIGN_IDENTITY` support (Developer ID → hardened
+  runtime + timestamp; ad-hoc otherwise, also fixing a broken fallback that ran
+  codesign without `--sign`); copies `assets/paypal-qr.png` into Resources;
+  `NSHumanReadableCopyright` (© Marcus1571); `VERSION` override.
+- `Sources/ventoy-updater-app/AboutView.swift` — new: the About mini page (sibling
+  standard): icon header, Support card (PayPal.me QR + €1/€5/€10 tier buttons +
+  link), Report a Bug, License & code, tagline.
+- `Sources/ventoy-updater-app/AppDelegate.swift` — a real app menu (About ⌘,
+  Quit ⌘Q) and the About window it opens.
+- `Scripts/make-qr.swift`, `assets/paypal-qr.png` — new: self-verifying PayPal QR
+  generator and the committed asset (468×468, decodes to the PayPal.me link).
+- `README.md` — Install section (DMG from Releases) alongside Build from source.
+- `AGENTS.md`, `KB.md` — pipeline and About documented.
+
 ## 0.3.1 — 2026-12-03
 
 Behavior change: row layout — size shown up front, Delete moved into the row start,

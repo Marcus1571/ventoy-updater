@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v0.3.1 — row layout polish on top of the verified 0.2.x core)
+## Now (v1.0.0 — first public distribution: signed, notarized DMG; About page)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -8,7 +8,10 @@ stick. Details and measurements: `findings.md`; every fix: `CHANGELOG.md`.
 
 New in 0.3.0 — delete an ISO you no longer want (0.3.1 polish: the row shows a size
 tag after the variant tag, the Delete… button sits right after it, and the orange
-update label carries the new ISO's size):
+update label carries the new ISO's size). 1.0.0 adds the distribution pipeline:
+`Scripts/make-dmg.sh` produces a Developer ID signed, notarized, stapled DMG
+(shared `diskledplus-notary` profile), the About mini page (⌘, — PayPal QR,
+tier buttons, bug link, MIT/license card) and a proper app menu.
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
 - `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh
@@ -57,5 +60,8 @@ Not yet exercised by hand:
 ## Handoff notes
 
 - Build loop: `swift build -c release`, then `./Scripts/make-bundle.sh`.
+- Distribution: `./Scripts/make-dmg.sh` → `build/dist/VentoyUpdater-<version>.dmg`
+  (Developer ID signed, notarized, stapled; version from CHANGELOG's top heading).
+  Notarization result: Accepted, 2026-12-03 (see `findings.md`).
 - The global gitleaks hook prints a harmless "git-lfs was not found" warning — ignore it.
 - `.build/` and `build/` are gitignored; never commit build outputs.

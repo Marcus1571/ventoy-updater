@@ -36,10 +36,16 @@ onto the Ventoy volume** (never the Mac's own disk), and finally offers Replace
   AppModel + AppView).
 - `Sources/ventoy-updater-cli/` — scriptable companion (`list`, `check`, `download`,
   `delete` requires `--yes`).
-- `Scripts/make-bundle.sh` — Mac-side: builds release and assembles `Ventoy Updater.app`.
+- `Scripts/make-bundle.sh` — Mac-side: builds release and assembles `Ventoy Updater.app`
+  (ad-hoc signed; `SIGN_IDENTITY="Developer ID …"` gives hardened runtime + timestamp).
 - `Scripts/make-icon.swift` — renders the app iconset at build time (called by
   make-bundle.sh); the Ventoy logo it uses is fetched from a pinned commit and
   sha256-checked, never committed here.
+- `Scripts/make-dmg.sh` — distribution build: Developer ID signing, DMG, notarization
+  and stapling through the shared `diskledplus-notary` keychain profile (same
+  pipeline as the other apps).
+- `Scripts/make-qr.swift` — regenerates `assets/paypal-qr.png` (committed,
+  self-verifying) for the About page's PayPal donation card.
 
 ## Working on the Mac
 

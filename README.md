@@ -19,7 +19,14 @@ Also included: a scriptable CLI with the same engine (`list`, `check`,
 remove an ISO you no longer want — a Delete button per row in the GUI (confirmation
 first) or the CLI — see [KB.md#running](KB.md#running).
 
-## Build
+## Install
+
+Download the DMG from the [Releases page](https://github.com/Marcus1571/ventoy-updater/releases)
+(latest), open it, and drag **Ventoy Updater** into Applications. It is Developer ID
+signed and notarized, so Gatekeeper opens it normally on any Mac. Plug in a Ventoy
+stick and the app lists what's on it.
+
+## Build from source
 
 SwiftPM only, no Xcode project:
 
@@ -27,5 +34,8 @@ SwiftPM only, no Xcode project:
 swift build -c release
 ./Scripts/make-bundle.sh   # → build/Ventoy Updater.app
 ```
+
+`Scripts/make-dmg.sh` builds the distribution DMG — Developer ID signed, notarized
+and stapled — into `build/dist/`.
 
 MIT licensed.

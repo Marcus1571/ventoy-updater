@@ -6,6 +6,7 @@ import VentoyUpdaterCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     var window: NSWindow?
+    var aboutWindow: NSWindow?
 
     override init() {
         super.init()
@@ -18,11 +19,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.contentView = hosting
         window.center()
         self.window = window
+        NSApp.mainMenu = Self.buildMenu()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
         Task { await model.scan() }
+    }
+
+    /// The About mini page opens from the app menu (and via ⌘, — standard shortcut).
+    @objc func showAbout() {
+        if aboutWindow == nil {
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 640),
+                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            w.title = "About Ventoy Updater"
+            w.contentView = NSHostingView(rootView: AboutView())
+            w.center()
+            aboutWindow = w
+        }
+        aboutWindow?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    static func buildMenu() -> NSMenu {
+        let mainMenu = NSMenu()
+        let appItem = NSMenuItem()
+        mainMenu.addItem(appItem)
+        let appMenu = NSMenu(title: "Ventoy Updater")
+        appItem.submenu = appMenu
+        appMenu.addItem(withTitle: "About Ventoy Updater",
+                        action: #selector(showAbout), keyEquivalent: ",")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Quit Ventoy Updater",
+                        action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        return mainMenu
     }
 }
