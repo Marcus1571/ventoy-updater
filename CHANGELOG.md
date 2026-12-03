@@ -1,5 +1,17 @@
 # CHANGELOG
 
+## 0.3.1 — 2026-12-03
+
+Behavior change: row layout — size shown up front, Delete moved into the row start,
+update label carries the new ISO's size.
+
+- `Sources/ventoy-updater-app/AppView.swift` — the row's tag group now ends with a
+  grey size tag (`humanSize` of the ISO on the stick), and the "Delete…" button
+  follows it immediately; the trailing stack keeps only state + Download buttons.
+  The orange update label appends the candidate's published size when the source
+  publishes one ("update: v26.10 · 2,9 GB"; omitted when unknown).
+- `STATUS.md` — verified with a live re-check against the stick.
+
 ## 0.3.0 — 2026-12-03
 
 Behavior change: an ISO on the stick can be deleted outright (GUI button, CLI command).

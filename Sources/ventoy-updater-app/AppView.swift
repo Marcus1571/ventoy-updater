@@ -96,15 +96,17 @@ struct RowView: View {
                         Text(row.parsed.variant).font(.caption2).padding(3)
                             .background(RoundedRectangle(cornerRadius: 4).fill(Color.purple.opacity(0.10)))
                     }
+                    Text(model.humanSize(row.parsed.sizeBytes)).font(.caption2).padding(3)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(Color.gray.opacity(0.10)))
+                    Button("Delete…") { Task { await model.delete(row) } }
+                        .controlSize(.small)
+                        .disabled(model.busy)
                 }
                 Text(row.parsed.fileName).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 HStack(spacing: 10) {
-                    Button("Delete…") { Task { await model.delete(row) } }
-                        .controlSize(.small)
-                        .disabled(model.busy)
                     stateView
                     if case .updateAvailable(let newest, _) = row.state {
                         Button("Download") { Task { await model.download(row, newest) } }
@@ -135,7 +137,8 @@ struct RowView: View {
         case .upToDate:
             Text("up to date").font(.caption).foregroundStyle(.green)
         case .updateAvailable(let candidate, _):
-            Text("update: v\(candidate.version)")
+            let size = candidate.sizeBytes.map { " · \(model.humanSize($0))" } ?? ""
+            Text("update: v\(candidate.version)\(size)")
                 .font(.caption).fontWeight(.semibold).foregroundStyle(.orange)
         case .noMatchingRelease:
             Text("no matching release at source").font(.caption).foregroundStyle(.secondary)

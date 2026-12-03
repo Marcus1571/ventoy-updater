@@ -1,12 +1,14 @@
 # STATUS
 
-## Now (v0.3.0 — delete an ISO added on top of the verified 0.2.x core)
+## Now (v0.3.1 — row layout polish on top of the verified 0.2.x core)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
 stick. Details and measurements: `findings.md`; every fix: `CHANGELOG.md`.
 
-New in 0.3.0 — delete an ISO you no longer want:
+New in 0.3.0 — delete an ISO you no longer want (0.3.1 polish: the row shows a size
+tag after the variant tag, the Delete… button sits right after it, and the orange
+update label carries the new ISO's size):
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
 - `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh
@@ -15,7 +17,9 @@ New in 0.3.0 — delete an ISO you no longer want:
 - Verified live on the stick (2026-12-03): CLI index/out-of-range and refuse-without-
   `--yes` paths; the core guard refused `._stolen.iso` (sidecar), a non-listed name
   on the volume, and an ISO path on the Mac's own disk. A real delete was NOT run
-  against the stick by hand — the operator's files stay untouched.
+  against the stick by hand — the operator's files stay untouched. The 0.3.1 layout
+  (size tag, inline Delete, update label size) was verified with a live check run in
+  the rebuilt app and a window screenshot.
 
 The 0.2.x verified state, unchanged:
 - Live checks: Ubuntu amd64 + arm64 live-server/desktop → 26.10, with 26.04.1 LTS
