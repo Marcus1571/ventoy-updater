@@ -16,7 +16,7 @@ public struct ParsedISO: Identifiable, Hashable {
     public var displayName: String {
         if osName.isEmpty { return rawName }
         if variant.isEmpty { return osName }
-        return "\(osName) \(variant.capitalized)"
+        return "\(osName) \(variant == "dvd" ? "DVD" : variant.capitalized)"
     }
 }
 
@@ -34,6 +34,7 @@ public enum UpdateState: Hashable {
     case unchecked
     case checking
     case upToDate
+    case noMatchingRelease     // source reachable, but nothing with this arch/variant
     case updateAvailable(UpdateCandidate)
     case noUpdateSource        // parsed, but the catalog rule has no check
     case unknown               // no catalog rule matched

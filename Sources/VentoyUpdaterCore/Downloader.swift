@@ -16,9 +16,13 @@ public enum Downloader {
 
     /// Downloads into a hidden temp folder on the volume; returns the .part temp URL.
     public static func download(candidate: UpdateCandidate, volume: VentoyVolume,
-                                progress: Progress) async throws -> URL {
+                                progress: @escaping Progress) async throws -> URL {
         if let size = candidate.sizeBytes, size + margin > volume.freeBytes {
             throw DownloadError.insufficientSpace(free: volume.freeBytes, needed: size + margin)
+        }
+        // The new release is already on the stick (e.g. an earlier Keep both): don't fetch GBs to fail at the end.
+        if FileManager.default.fileExists(atPath: volume.url.appendingPathComponent(candidate.fileName).path) {
+            throw DownloadError.destinationExists(candidate.fileName)
         }
         let tempDir = volume.url.appendingPathComponent(".ventoy-updater-tmp", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
@@ -32,36 +36,16 @@ public enum Downloader {
         }
         Log.info("Download start: \(candidate.url) → \(tempFile.path)")
 
-        let (bytes, response) = try await session.bytes(from: candidate.url)
-        let expected = candidate.sizeBytes
-            ?? (response.expectedContentLength > 0 ? response.expectedContentLength : nil)
-
-        var hasher = SHA256()
-        var buffer = Data()
-        buffer.reserveCapacity(chunkSize)
-        var written: Int64 = 0
+        let sink = ChunkSink(handle: handle, expected: candidate.sizeBytes, progress: progress)
         do {
-            for try await byte in bytes {
-                buffer.append(byte)
-                guard buffer.count >= chunkSize else { continue }
-                hasher.update(data: buffer)
-                try handle.write(contentsOf: buffer)
-                written += Int64(buffer.count)
-                buffer.removeAll(keepingCapacity: true)
-                progress(written, expected)
-            }
-            if !buffer.isEmpty {
-                hasher.update(data: buffer)
-                try handle.write(contentsOf: buffer)
-                written += Int64(buffer.count)
-                progress(written, expected)
-            }
+            try await sink.run(session: session, url: candidate.url)
         } catch {
             try? handle.close()
             try? FileManager.default.removeItem(at: tempFile)
-            Log.error("Download failed at \(written) bytes: \(error)")
+            Log.error("Download failed at \(sink.written) bytes: \(error)")
             throw error
         }
+        let (written, expected, digestBytes) = (sink.written, sink.expected, sink.hasher.finalize())
         try handle.close()
 
         if let expected, written != expected {
@@ -70,7 +54,7 @@ public enum Downloader {
             throw DownloadError.sizeMismatch(expected: expected, got: written)
         }
         if let sha = candidate.sha256, !sha.isEmpty {
-            let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
+            let digest = digestBytes.map { String(format: "%02x", $0) }.joined()
             guard digest == sha.lowercased() else {
                 try? FileManager.default.removeItem(at: tempFile)
                 Log.error("SHA256 mismatch for \(candidate.fileName)")
@@ -85,6 +69,10 @@ public enum Downloader {
     /// REPLACE: remove the old ISO, then move the downloaded file into place.
     public static func replace(oldURL: URL, downloadedTemp: URL) throws {
         let finalURL = destinationURL(for: downloadedTemp, beside: oldURL)
+        // Check before deleting anything: a failed move after removeItem would leave neither file in place.
+        if finalURL.path != oldURL.path, FileManager.default.fileExists(atPath: finalURL.path) {
+            throw DownloadError.destinationExists(finalURL.lastPathComponent)
+        }
         try FileManager.default.removeItem(at: oldURL)
         try FileManager.default.moveItem(at: downloadedTemp, to: finalURL)
         Log.info("Replace: \(oldURL.lastPathComponent) → \(finalURL.lastPathComponent)")
@@ -105,7 +93,6 @@ public enum Downloader {
 
     // MARK: - internals
 
-    static let chunkSize = 1 << 20
     static let margin: Int64 = 200 * 1024 * 1024
 
     static func destinationURL(for tempFile: URL, beside oldURL: URL) -> URL {
@@ -119,6 +106,72 @@ public enum Downloader {
         if remaining.isEmpty {
             try? FileManager.default.removeItem(at: dir)
         }
+    }
+}
+
+/// Receives the body chunk by chunk on URLSession's serial delegate queue and writes
+/// + hashes each one there. Writing in the callback blocks further delivery, so a
+/// stick slower than the network applies backpressure instead of buffering in RAM.
+/// (Replaced a byte-by-byte `AsyncBytes` loop that cost ~11% CPU per MB/s.)
+final class ChunkSink: NSObject, URLSessionDataDelegate, @unchecked Sendable {
+    let handle: FileHandle
+    let progress: Downloader.Progress
+    var expected: Int64?
+    var written: Int64 = 0
+    var reported: Int64 = 0
+    var hasher = SHA256()
+    var writeError: Error?
+    var continuation: CheckedContinuation<Void, Error>?
+
+    init(handle: FileHandle, expected: Int64?, progress: @escaping Downloader.Progress) {
+        self.handle = handle
+        self.expected = expected
+        self.progress = progress
+    }
+
+    func run(session: URLSession, url: URL) async throws {
+        try await withCheckedThrowingContinuation { (c: CheckedContinuation<Void, Error>) in
+            continuation = c
+            let task = session.dataTask(with: url)
+            task.delegate = self
+            task.resume()
+        }
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+                    completionHandler: @escaping (URLSession.ResponseDisposition) -> Void) {
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            writeError = CheckError.httpStatus(http.statusCode)
+            completionHandler(.cancel)
+            return
+        }
+        if expected == nil, response.expectedContentLength > 0 { expected = response.expectedContentLength }
+        completionHandler(.allow)
+    }
+
+    func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+        guard writeError == nil else { return }
+        do {
+            try handle.write(contentsOf: data)
+            hasher.update(data: data)
+            written += Int64(data.count)
+            if written - reported >= 1 << 20 || written == expected {   // throttle: GUI hops to the main actor per call
+                reported = written
+                progress(written, expected)
+            }
+        } catch {
+            writeError = error
+            dataTask.cancel()
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let failure = writeError ?? error {
+            continuation?.resume(throwing: failure)
+        } else {
+            continuation?.resume()
+        }
+        continuation = nil
     }
 }
 

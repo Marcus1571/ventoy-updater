@@ -74,6 +74,8 @@ final class AppModel: ObservableObject {
                 if let candidate, VersionCompare.isNewer(candidate.version, parsed.version) {
                     entries[index].state = .updateAvailable(candidate)
                     updates += 1
+                } else if candidate == nil {
+                    entries[index].state = .noMatchingRelease
                 } else {
                     entries[index].state = .upToDate
                 }

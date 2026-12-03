@@ -36,6 +36,7 @@
     "check": {
       "kind": "listing",
       "url": "https://cdimage.debian.org/debian-cd/current/{arch}/iso-cd/",
+      "variantUrls": {"dvd": "https://cdimage.debian.org/debian-cd/current/{arch}/iso-dvd/"},
       "isoPattern": "^debian-(?:live-)?([0-9.]+)-[a-z0-9]+-(netinst|DVD-1|standard|live-[a-z]+)\\.iso$",
       "archFilter": true
     }

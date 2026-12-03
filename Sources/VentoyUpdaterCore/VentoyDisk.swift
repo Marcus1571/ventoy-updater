@@ -1,14 +1,14 @@
 import Foundation
 
-/// Finds mounted Ventoy data volumes: a volume whose whole disk carries a
-/// "VTOYEFI" partition (the marker Ventoy creates next to the data partition).
+/// Finds mounted Ventoy data volumes: a volume whose whole disk carries Ventoy's
+/// 32 MiB VTOYEFI marker partition (named on GPT; unnamed type 0xEF on MBR).
 public enum VentoyDisk {
     public static func discover() -> [VentoyVolume] {
         let fm = FileManager.default
-        let keys: [URLResourceKey] = [.volumeNameKey, .volumeAvailableCapacityForImportantUsageKey]
+        let keys: [URLResourceKey] = [.volumeNameKey, .volumeAvailableCapacityKey]
         guard let volumes = fm.mountedVolumeURLs(includingResourceValuesForKeys: keys, options: []) else { return [] }
 
-        var wholeDiskCache: [String: [String]] = [:]   // wholeDisk id -> partition names
+        var wholeDiskCache: [String: Bool] = [:]   // wholeDisk id -> carries VTOYEFI
         var found: [VentoyVolume] = []
         for url in volumes {
             guard url.path != "/" else { continue }
@@ -17,11 +17,11 @@ public enum VentoyDisk {
             let name = (try? url.resourceValues(forKeys: [.volumeNameKey]))?.volumeName ?? url.lastPathComponent
             if name.uppercased() == "VTOYEFI" { continue }   // the tiny marker partition itself
             guard let whole = wholeDisk(of: url.path) else { continue }
-            let names = wholeDiskCache[whole] ?? partitionNames(wholeDisk: whole)
-            wholeDiskCache[whole] = names
-            guard names.contains(where: { $0.uppercased().contains("VTOYEFI") }) else { continue }
-            let free = (try? url.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?
-                .volumeAvailableCapacityForImportantUsage ?? 0
+            let isVentoy = wholeDiskCache[whole] ?? hasVentoyEFI(wholeDisk: whole)
+            wholeDiskCache[whole] = isVentoy
+            guard isVentoy else { continue }
+            let free = (try? url.resourceValues(forKeys: [.volumeAvailableCapacityKey]))?
+                .volumeAvailableCapacity ?? 0
             found.append(VentoyVolume(url: url, name: name, freeBytes: Int64(free)))
         }
         Log.info("Ventoy discovery: \(found.count) data volume(s): \(found.map { "\($0.name) (\($0.freeBytes / 1024 / 1024) MB free)" }.joined(separator: ", "))")
@@ -37,6 +37,7 @@ public enum VentoyDisk {
             let values = try? item.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
             guard values?.isRegularFile == true else { continue }
             guard item.pathExtension.lowercased() == "iso" else { continue }
+            guard !item.lastPathComponent.hasPrefix("._") else { continue }   // AppleDouble sidecars on exFAT
             out.append((item, Int64(values?.fileSize ?? 0)))
         }
         return out
@@ -47,20 +48,24 @@ public enum VentoyDisk {
     static func wholeDisk(of volumePath: String) -> String? {
         let xml = run("/usr/sbin/diskutil", ["info", "-plist", volumePath])
         guard let dict = plistDict(xml) else { return nil }
-        return dict["ParentWholeDiskAsDiskName"] as? String
+        return dict["ParentWholeDisk"] as? String
     }
 
-    static func partitionNames(wholeDisk: String) -> [String] {
+    static func hasVentoyEFI(wholeDisk: String) -> Bool {
         let xml = run("/usr/sbin/diskutil", ["list", "-plist", wholeDisk])
         guard let root = plistDict(xml),
-              let disks = root["AllDisksAndPartitions"] as? [[String: Any]] else { return [] }
-        for disk in disks where (disk["DeviceIdentifier"] as? String) == wholeDisk {
-            let partitions = disk["Partitions"] as? [[String: Any]] ?? []
-            return partitions.compactMap { p in
-                (p["VolumeName"] as? String) ?? (p["PartitionName"] as? String)
-            }
-        }
-        return []
+              let disks = root["AllDisksAndPartitions"] as? [[String: Any]] else { return false }
+        let partitions = disks.first { ($0["DeviceIdentifier"] as? String) == wholeDisk }?["Partitions"] as? [[String: Any]] ?? []
+        return partitions.contains(where: isVentoyEFI)
+    }
+
+    /// GPT installs name the partition VTOYEFI; MBR installs leave it unnamed with
+    /// type 0xEF and no file system macOS recognizes, so match type + exact size.
+    static func isVentoyEFI(_ p: [String: Any]) -> Bool {
+        let name = (p["VolumeName"] as? String) ?? (p["PartitionName"] as? String) ?? ""
+        if name.uppercased().contains("VTOYEFI") { return true }
+        let content = (p["Content"] as? String) ?? ""
+        return (p["Size"] as? Int) == 32 * 1024 * 1024 && (content == "0xEF" || content == "EFI")
     }
 
     static func plistDict(_ xml: String) -> [String: Any]? {

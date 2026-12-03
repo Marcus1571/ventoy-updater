@@ -45,7 +45,7 @@ public enum UpdateChecker {
     // MARK: - listing
 
     static func checkListing(_ parsed: ParsedISO, _ rule: DistroRule, _ check: CheckRule) async throws -> UpdateCandidate? {
-        var base = check.url
+        var base = check.variantUrls?[parsed.variant] ?? check.url
         if base.contains("{arch}") {
             let token = archDirToken(for: parsed.arch, rule: rule)
             guard !token.isEmpty else {
@@ -81,6 +81,11 @@ public enum UpdateChecker {
         var candidates = hrefs.filter { Regex.isMatch($0, check.isoPattern) }
         if check.archFilter {
             candidates = candidates.filter { hrefMatchesArch($0, parsed.arch) }
+        }
+        // Same variant only: never offer a desktop ISO as the update for a
+        // live-server one, or netinst for DVD-1 (Replace would swap the image type).
+        if !parsed.variant.isEmpty {
+            candidates = candidates.filter { hrefMatchesVariant($0, parsed.variant) }
         }
         candidates = candidates.filter { !isPrerelease(version(of: $0, rule: rule)) }
         guard let bestHref = candidates.max(by: {
@@ -199,6 +204,11 @@ public enum UpdateChecker {
         return tokens.contains { token in
             Regex.isMatch(href, "-\(token)-|-\(token)\\.iso$")
         }
+    }
+
+    static func hrefMatchesVariant(_ href: String, _ variant: String) -> Bool {
+        let escaped = NSRegularExpression.escapedPattern(for: variant)
+        return Regex.isMatch(href, "(?<![A-Za-z0-9])\(escaped)(?![A-Za-z0-9])")
     }
 
     /// Ubuntu LTS filter: keep only "Y.04" releases with an even year (20.04, 22.04,

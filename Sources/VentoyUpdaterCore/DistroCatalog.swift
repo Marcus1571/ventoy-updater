@@ -25,6 +25,9 @@ public struct CheckRule: Decodable, Hashable {
     public let archDirTokens: [String: String]?
     /// Preferred variants in order (Fedora JSON checker only).
     public let variantPreference: [String]?
+    /// Listing only: parsed variant -> alternate base URL (same "{arch}" rules),
+    /// for sites that keep variants in separate directories (Debian iso-dvd/).
+    public let variantUrls: [String: String]?
 }
 
 /// One distro rule: how ISO file names for it are parsed, and how to check updates.
@@ -51,8 +54,20 @@ public final class DistroCatalog {
         let support = FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("ventoy-updater/catalog.json")
-        self.init(embedded: Bundle.module.url(forResource: "Catalog", withExtension: "json"),
-                  userFile: support)
+        self.init(embedded: Self.embeddedCatalogURL(), userFile: support)
+    }
+
+    /// Not `Bundle.module`: its accessor traps when the SwiftPM resource bundle is
+    /// missing, and SwiftPM looks for it at the .app root, where codesign forbids it.
+    /// The .app ships Catalog.json in Contents/Resources (make-bundle.sh); dev builds
+    /// find the SwiftPM bundle next to the executable.
+    static func embeddedCatalogURL() -> URL? {
+        if let url = Bundle.main.url(forResource: "Catalog", withExtension: "json") { return url }
+        let exeDir = Bundle.main.executableURL?.deletingLastPathComponent()
+        let spm = exeDir?.appendingPathComponent("ventoy-updater_VentoyUpdaterCore.bundle")
+        let url = spm.flatMap(Bundle.init(url:))?.url(forResource: "Catalog", withExtension: "json")
+        if url == nil { Log.error("Embedded Catalog.json not found (main bundle: \(Bundle.main.bundlePath))") }
+        return url
     }
 
     /// Testable initializer: embedded resource URL + optional user override.

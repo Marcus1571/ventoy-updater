@@ -13,6 +13,7 @@ mkdir -p "$BIN" "$APP/Contents/Resources"
 
 cp .build/release/ventoy-updater-app "$BIN/Ventoy Updater"
 cp .build/release/ventoy-updater-cli "$BIN/ventoy-updater-cli"
+cp Sources/VentoyUpdaterCore/Resources/Catalog.json "$APP/Contents/Resources/Catalog.json"
 
 VERSION=$(git describe --tags --always 2>/dev/null || echo "0.0.0-dev")
 

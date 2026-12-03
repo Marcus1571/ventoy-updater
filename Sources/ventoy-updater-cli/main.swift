@@ -84,7 +84,7 @@ case "check":
                         print("[\(i)] \(iso.displayName) v\(iso.version): up to date")
                     }
                 } else {
-                    print("[\(i)] \(iso.displayName) v\(iso.version): up to date")
+                    print("[\(i)] \(iso.displayName) v\(iso.version): no matching release at source")
                 }
             } catch {
                 print("[\(i)] \(iso.displayName): check failed — \(error.localizedDescription)")
@@ -105,7 +105,7 @@ case "download":
         exit(1)
     }
     let iso = all[index]
-    guard let rule = catalog.rule(for: iso.fileName), let check = rule.check else {
+    guard let rule = catalog.rule(for: iso.fileName), rule.check != nil else {
         print("\(iso.displayName): no update source")
         exit(1)
     }

@@ -4,13 +4,15 @@ import Foundation
 public enum ISOParser {
     /// Generic fallbacks when a rule (or its named pattern) does not produce a value.
     static let genericVersion = #"(\d+(?:\.\d+)+(?:\.\d+)*)"#
-    static let genericArch = #"\b(amd64|x86_64|x64v2|x64|x86-64|aarch64|arm64|i386|i686|x86)\b"#
-    static let genericVariant = #"\b(desktop|server|netinst|netinstall|live|installer|minimal|standard|extended|workstation|everything|virt|cinnamon|mate|xfce|kde|plasma|budgie|cosmic)\b"#
+    // Token boundaries are any non-alphanumeric char: `\b` treats `_` as a word char,
+    // which missed names like `Win11_25H2_English_x64` and `MX-25.2_Xfce_ahs_x64`.
+    static let genericArch = #"(?<![A-Za-z0-9])(amd64|x86_64|x64v\d|x64|x86-64|64bit|aarch64|arm64|i386|i686|x86|32bit)(?![A-Za-z0-9])"#
+    static let genericVariant = #"(?<![A-Za-z0-9])(desktop|server|netinst|dvd|netinstall|live|installer|minimal|standard|extended|workstation|everything|virt|cinnamon|mate|xfce|kde|plasma|budgie|cosmic)(?![A-Za-z0-9])"#
 
     /// Known arch tokens -> normalized arch.
     static let archMap: [String: String] = [
-        "amd64": "x86_64", "x86_64": "x86_64", "x64": "x86_64", "x64v2": "x86_64",
-        "x86-64": "x86_64", "x86": "i386", "i386": "i386", "i686": "i386",
+        "amd64": "x86_64", "x86_64": "x86_64", "x64": "x86_64", "x64v1": "x86_64", "x64v2": "x86_64", "x64v3": "x86_64", "64bit": "x86_64",
+        "x86-64": "x86_64", "x86": "i386", "i386": "i386", "i686": "i386", "32bit": "i386",
         "aarch64": "aarch64", "arm64": "aarch64",
     ]
 

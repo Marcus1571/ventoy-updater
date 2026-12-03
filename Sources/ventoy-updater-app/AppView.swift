@@ -121,6 +121,8 @@ struct RowView: View {
         case .updateAvailable(let candidate):
             Text("update: v\(candidate.version)")
                 .font(.caption).fontWeight(.semibold).foregroundStyle(.orange)
+        case .noMatchingRelease:
+            Text("no matching release at source").font(.caption).foregroundStyle(.secondary)
         case .noUpdateSource:
             Text("no update source").font(.caption).foregroundStyle(.secondary)
         case .unknown:
