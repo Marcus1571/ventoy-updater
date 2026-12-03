@@ -32,6 +32,25 @@ onto the Ventoy volume** (never the Mac's own disk), and finally offers Replace
 - `Sources/ventoy-updater-cli/` — scriptable companion (`list`, `check`, `download`).
 - `Scripts/make-bundle.sh` — Mac-side: builds release and assembles `Ventoy Updater.app`.
 
+## Picking up on the Mac (handoff to Claude Code)
+
+The checkout lives at `~/src/ventoy-updater`. Identity is already configured
+repo-locally (Marcus1571 + noreply email). The global gitleaks hook prints a
+harmless "git-lfs was not found" warning on checkout — ignore it.
+
+Start every build loop with:
+
+```bash
+swift build -c release        # compiler output is the fix list
+```
+
+Then `./Scripts/make-bundle.sh` for `build/Ventoy Updater.app`, and hand-test only
+what needs a human: a real Ventoy stick (scan → check → download → Replace/Keep both).
+`.build/` is gitignored; never commit build outputs.
+
+State of the compile: see `STATUS.md` — it records exactly which errors have been
+seen and fixed and whether a clean build has been achieved yet.
+
 ## Working rules
 
 - **This repo is authored headless; the Mac compiles it.** Never claim compiled or

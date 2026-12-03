@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import VentoyUpdaterCore
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     var window: NSWindow?

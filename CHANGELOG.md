@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 0.1.1 — 2026-12-03
+
+Compile-loop fixes from the first Mac build attempt (macOS 27.2 toolchain), still
+unverified against a clean build:
+
+- `Sources/ventoy-updater-app/main.swift` — top-level code is outside any actor
+  context; entry now wrapped in `MainActor.assumeIsolated { … }` (fixed "call to
+  main actor-isolated initializer 'init()' in a synchronous nonisolated context").
+- `Sources/ventoy-updater-app/AppDelegate.swift` — marked `@MainActor` (it
+  initializes the `@MainActor` AppModel in its stored property).
+- `Sources/ventoy-updater-app/AppModel.swift` — `promptReplace` de-`nonisolated`:
+  NSAlert `addButton`/`runModal` are MainActor-isolated, so the function must be too.
+- `STATUS.md` — rewritten for the Claude Code handoff (compile history, handoff
+  notes, shipped scope).
+
 ## 0.1.0 — 2026-12-03
 
 First release. Authored headless; **never compiled** — first Mac-side step is
