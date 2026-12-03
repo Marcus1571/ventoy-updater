@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 0.2.4 — 2026-12-03
+
+Behavior change: the app has an icon.
+
+- `Scripts/make-icon.swift` — new: renders the iconset at every size. Ventoy's own logo
+  on a light rounded-square plate (Apple icon grid, 824 px at 1024) with a green
+  download badge (arrow over a tray) at the bottom right. The plate is required: on
+  macOS 26+ a non-squircle icon is shrunk onto a grey tile by the system.
+- `Scripts/make-bundle.sh` — fetches `ICON/logo_512.png` from Ventoy's repo at pinned
+  commit `db894fd`, checks its sha256, runs make-icon.swift + `iconutil` into
+  `Contents/Resources/AppIcon.icns`, sets `CFBundleIconFile`. No network or hash
+  mismatch → warning, bundle built without an icon. The logo is cached in `build/`.
+- `AGENTS.md` — layout lists make-icon.swift.
+
 ## 0.2.3 — 2026-12-03
 
 Behavior changes: five more distros get update checks (the operator supplied the

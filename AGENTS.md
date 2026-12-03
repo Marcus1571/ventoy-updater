@@ -31,6 +31,9 @@ onto the Ventoy volume** (never the Mac's own disk), and finally offers Replace
   AppModel + AppView).
 - `Sources/ventoy-updater-cli/` — scriptable companion (`list`, `check`, `download`).
 - `Scripts/make-bundle.sh` — Mac-side: builds release and assembles `Ventoy Updater.app`.
+- `Scripts/make-icon.swift` — renders the app iconset at build time (called by
+  make-bundle.sh); the Ventoy logo it uses is fetched from a pinned commit and
+  sha256-checked, never committed here.
 
 ## Picking up on the Mac (handoff to Claude Code)
 

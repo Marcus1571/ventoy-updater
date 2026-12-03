@@ -84,6 +84,11 @@ Stick: 494 GB, MBR Ventoy install, exFAT data partition `Ventoy` (fskit driver),
   6,540,910,592 bytes by HEAD). Older files are `omarchy-<ver>.iso` (no arch, x86).
   The generic parser maps `x86` to i386, so aarch64 omarchy files are excluded rather
   than risk an x86 offer. Verified: omarchy-4.0.0 → omarchy-4.5.0-x86.
+- **App icon (0.2.4)** — source: Ventoy repo `ICON/logo_512.png` (ventoy.net only serves
+  72 px). First render (round logo, transparent corners) was put by macOS 27 onto a
+  grey rounded tile and shrunk ("icon jail", checked via `NSWorkspace.icon(forFile:)`);
+  drawing our own rounded-square plate on the icon grid fixed it. The logo belongs to
+  the Ventoy project (GPL-3 repo); it is fetched at build time, not stored here.
 - **Download buttons disabled** — confirmed via the accessibility tree
   (`enabled: false` while idle); RowView didn't observe the model. Fixed, re-checked
   `enabled: true` and by screenshot.

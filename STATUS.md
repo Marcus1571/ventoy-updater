@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v0.2.3 — first working build, tested on a real stick)
+## Now (v0.2.4 — first working build, tested on a real stick)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -33,7 +33,8 @@ Not yet exercised by hand:
   refused with "already exists on the volume". A "newer copy already on stick" state
   would be clearer.
 - No unit tests; the live `check` against the stick is the regression check today.
-- No app icon; ad-hoc signing only; notarization pipeline available but not wired.
+- App icon since 0.2.4. Ad-hoc signing only; notarization pipeline (publish-macos-app)
+  available but not wired.
 - Catalog override file:
   `~/Library/Application Support/ventoy-updater/catalog.json` (full replacement).
 
