@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## 0.2.2 — 2026-12-03
+
+Behavior changes:
+- **Ubuntu offers the newest release, plus the newest LTS as a second choice.** Before,
+  the ubuntu rule only ever looked at LTS dirs (26.04 → 26.04.1). Now the main offer
+  is the newest release (26.10) and, when that is not the LTS, the matching LTS
+  (26.04.1, same edition and arch) is offered below it.
+  - `Sources/VentoyUpdaterCore/Models.swift` — `UpdateState.updateAvailable` carries
+    `lts: UpdateCandidate?`.
+  - `Sources/VentoyUpdaterCore/UpdateChecker.swift` — `latest` ignores the LTS filter;
+    new `latestLTS` applies it; new `state(for:rule:)` combines both (LTS kept only when
+    it differs from and is newer than the ISO on the stick; an LTS-check failure is
+    logged and does not hide the main offer). Stage 1 now tries the 3 newest version
+    dirs in turn and takes the first that holds a matching ISO: cdimage.ubuntu.com has
+    an empty `27.04/release/` placeholder, which would otherwise yield nothing. A 404 on
+    a version dir's sub-path counts as "try the next dir".
+  - `Sources/ventoy-updater-app/AppView.swift`, `AppModel.swift` — grey "or LTS: vX"
+    line with its own "Download LTS" button; `download(_:_:)` takes the chosen candidate.
+  - `Sources/ventoy-updater-cli/main.swift` — `check` prints the LTS line;
+    `download <index> --lts` fetches it.
+- **Download buttons were stuck disabled.** `RowView` held the model as a plain `let`,
+  so rows drawn while a check ran (busy) never re-rendered when it finished. Now
+  `@ObservedObject` (`AppView.swift`).
+
 ## 0.2.1 — 2026-12-03
 
 Behavior change: Ubuntu arm64 ISOs (live-server and desktop) now get updates. They

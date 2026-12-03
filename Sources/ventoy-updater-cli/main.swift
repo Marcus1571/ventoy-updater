@@ -4,7 +4,7 @@ import VentoyUpdaterCore
 // CLI companion: same engine as the GUI, for scripting and quick inspection.
 //   ventoy-updater-cli list
 //   ventoy-updater-cli check
-//   ventoy-updater-cli download <index> [--replace]
+//   ventoy-updater-cli download <index> [--lts] [--replace]
 
 let args = Array(CommandLine.arguments.dropFirst())
 let catalog = DistroCatalog()
@@ -16,7 +16,7 @@ func usage() -> Never {
     Usage:
       list                        Parse every ISO on the Ventoy volume
       check                       Also ask each catalog rule for a newer release
-      download <index> [--replace]
+      download <index> [--lts] [--replace]
                                   Download the newer ISO onto the Ventoy volume;
                                   --replace swaps it in once verified
     """)
@@ -77,13 +77,13 @@ case "check":
                 continue
             }
             do {
-                if let candidate = try await UpdateChecker.latest(for: iso, rule: rule) {
-                    if VersionCompare.isNewer(candidate.version, iso.version) {
-                        print("[\(i)] \(iso.displayName) v\(iso.version) → UPDATE AVAILABLE: v\(candidate.version) (\(candidate.fileName))")
-                    } else {
-                        print("[\(i)] \(iso.displayName) v\(iso.version): up to date")
-                    }
-                } else {
+                switch try await UpdateChecker.state(for: iso, rule: rule) {
+                case .updateAvailable(let newest, let lts):
+                    print("[\(i)] \(iso.displayName) v\(iso.version) → UPDATE AVAILABLE: v\(newest.version) (\(newest.fileName))")
+                    if let lts { print("      or LTS: v\(lts.version) (\(lts.fileName)) — download \(i) --lts") }
+                case .upToDate:
+                    print("[\(i)] \(iso.displayName) v\(iso.version): up to date")
+                default:
                     print("[\(i)] \(iso.displayName) v\(iso.version): no matching release at source")
                 }
             } catch {
@@ -98,6 +98,7 @@ case "check":
 case "download":
     guard args.count >= 2, let index = Int(args[1]) else { usage() }
     let replace = args.contains("--replace")
+    let wantLTS = args.contains("--lts")
     guard let volume = pickVolume() else { exit(1) }
     let all = rows(volume: volume)
     guard all.indices.contains(index) else {
@@ -111,12 +112,17 @@ case "download":
     }
     Task {
         do {
-            guard let candidate = try await UpdateChecker.latest(for: iso, rule: rule),
-                  VersionCompare.isNewer(candidate.version, iso.version) else {
-                print("\(iso.displayName) v\(iso.version): already up to date")
+            guard case .updateAvailable(let newest, let lts) = try await UpdateChecker.state(for: iso, rule: rule) else {
+                print("\(iso.displayName) v\(iso.version): no newer release")
                 sem.signal()
                 return
             }
+            if wantLTS && lts == nil {
+                print("\(iso.displayName): no separate LTS offer (newest v\(newest.version) is the one to get)")
+                sem.signal()
+                return
+            }
+            let candidate = wantLTS ? lts! : newest
             print("Downloading \(candidate.fileName) (v\(candidate.version), \(candidate.sizeBytes.map(humanSize) ?? "unknown size"))…")
             let temp = try await Downloader.download(candidate: candidate, volume: volume) { written, expected in
                 if let expected {

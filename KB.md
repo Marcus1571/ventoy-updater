@@ -23,8 +23,12 @@ order the array most-specific first), `notMatch` (optional exclusions),
 - `url`: source; `{arch}` is substituted (default tokens: x86_64→amd64, aarch64→arm64,
   i386→i386; override per rule with `archDirTokens`)
 - `versionDirPattern`: optional stage-1 walk — regex over hrefs (group 1 = version),
-  e.g. `^([0-9]+\.[0-9]+)/$`; the stage-2 URL is `url + <best href>`
-- `versionDirFilter`: `lts` = even year + minor `.04` (Ubuntu)
+  e.g. `^([0-9]+\.[0-9]+)/$`; the stage-2 URL is `url + <dir href>`. The 3 newest dirs
+  are tried in turn; the first holding a matching ISO wins (empty placeholders skipped)
+- `versionDirFilter`: `lts` = the rule has an LTS track (even year + minor `.04`,
+  Ubuntu). The main offer ignores it (newest release); the LTS candidate uses it and is
+  shown as a second, grey offer when it differs from the newest and is newer than the
+  ISO on the stick (`UpdateChecker.state`, `UpdateState.updateAvailable(_, lts:)`)
 - `isoPattern`: final-stage href filter (anchors may use the trailing `/` or `.iso$`)
 - `archFilter`: true = only hrefs whose arch token matches the parsed ISO arch
 - `variantUrls`: listing only, optional — parsed variant → alternate base URL (same
@@ -44,7 +48,7 @@ with `rc`/`beta`/`alpha`/`test` in the version are never selected.
 
 ## Supported distros (v1)
 
-Ubuntu (LTS only), Debian, Fedora, Arch Linux, Tails, Alpine, Kali, Linux Mint — every
+Ubuntu (newest release + LTS alternative), Debian, Fedora, Arch Linux, Tails, Alpine, Kali, Linux Mint — every
 source verified live 2026-12-03 (see `findings.md`). Windows ISOs parse (name/version/
 arch) but have no update source: Microsoft has no direct official ISO download.
 

@@ -7,7 +7,7 @@ official source for a newer release, and downloads the new ISO **straight onto t
 Ventoy volume**, never onto the Mac. At the end you choose: **Replace** (old ISO gone,
 new one in place) or keep both.
 
-It ships with verified update rules for Ubuntu (LTS), Debian, Fedora, Arch Linux,
+It ships with verified update rules for Ubuntu (newest release, with the LTS offered alongside), Debian, Fedora, Arch Linux,
 Tails, Alpine, Kali and Linux Mint. Anything it can't recognize is still listed; its
 parsing engine and every rule live in one editable catalog — [KB.md](KB.md) documents
 the schema, [STATUS.md](STATUS.md) where development stands.

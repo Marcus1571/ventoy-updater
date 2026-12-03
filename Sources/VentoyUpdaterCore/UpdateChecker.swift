@@ -27,14 +27,14 @@ public enum UpdateChecker {
         "i386": ["i386", "i686"],
     ]
 
-    /// Returns the newest matching release, or nil when up to date / nothing found.
+    /// Returns the newest matching release (any track), or nil when nothing matches.
     /// The caller compares candidate vs parsed version.
     public static func latest(for parsed: ParsedISO, rule: DistroRule) async throws -> UpdateCandidate? {
         guard let check = rule.check else { return nil }
         Log.info("Checking \(parsed.fileName) via rule \(rule.id) kind \(check.kind.rawValue)")
         switch check.kind {
         case .listing:
-            return try await checkListing(parsed, rule, check)
+            return try await checkListing(parsed, rule, check, ltsOnly: false)
         case .fedoraReleases:
             return try await checkFedora(parsed, check)
         case .tailsLatest:
@@ -42,9 +42,29 @@ public enum UpdateChecker {
         }
     }
 
+    /// The full check for one ISO, shared by the app and the CLI. `rule.check` must be set.
+    public static func state(for parsed: ParsedISO, rule: DistroRule) async throws -> UpdateState {
+        guard let newest = try await latest(for: parsed, rule: rule) else { return .noMatchingRelease }
+        guard VersionCompare.isNewer(newest.version, parsed.version) else { return .upToDate }
+        // An LTS-track failure must not hide the main offer.
+        var lts: UpdateCandidate?
+        do { lts = try await latestLTS(for: parsed, rule: rule) } catch { Log.error("LTS check failed for \(parsed.fileName): \(error)") }
+        if let l = lts, l.version == newest.version || !VersionCompare.isNewer(l.version, parsed.version) { lts = nil }
+        return .updateAvailable(newest, lts: lts)
+    }
+
+    /// Newest release on the rule's LTS track (`versionDirFilter: "lts"`), same arch and
+    /// variant; nil when the rule has no LTS track. Offered next to a newer non-LTS
+    /// `latest` so the user can stay on LTS.
+    public static func latestLTS(for parsed: ParsedISO, rule: DistroRule) async throws -> UpdateCandidate? {
+        guard let check = rule.check, check.kind == .listing, check.versionDirFilter == "lts" else { return nil }
+        return try await checkListing(parsed, rule, check, ltsOnly: true)
+    }
+
     // MARK: - listing
 
-    static func checkListing(_ parsed: ParsedISO, _ rule: DistroRule, _ check: CheckRule) async throws -> UpdateCandidate? {
+    static func checkListing(_ parsed: ParsedISO, _ rule: DistroRule, _ check: CheckRule,
+                             ltsOnly: Bool) async throws -> UpdateCandidate? {
         var base = check.archUrls?[parsed.arch] ?? check.variantUrls?[parsed.variant] ?? check.url
         if base.contains("{arch}") {
             let token = archDirToken(for: parsed.arch, rule: rule)
@@ -55,29 +75,42 @@ public enum UpdateChecker {
             base = base.replacingOccurrences(of: "{arch}", with: token)
         }
 
-        // Stage 1 (Ubuntu, Linux Mint): walk into the highest version directory.
-        var stageVersion = ""
+        // Stage 1 (Ubuntu, Linux Mint): walk version directories newest first; the first
+        // holding a matching ISO wins (cdimage keeps empty placeholders like 27.04/).
         if let dirPattern = check.versionDirPattern {
             let listing = base.components(separatedBy: "{dir}")[0]
             let text = try await fetchText(URL(string: listing)!)
             let dirs = hrefs(in: text).compactMap { href -> (String, String)? in
                 // Match the raw href so patterns may anchor on the trailing "/".
                 guard let v = Regex.firstGroup(href, dirPattern) else { return nil }
-                if let filter = check.versionDirFilter, !passesDirFilter(v, filter) { return nil }
+                if ltsOnly, let filter = check.versionDirFilter, !passesDirFilter(v, filter) { return nil }
                 if isPrerelease(v) { return nil }
                 return (v, href)
             }
-            guard let best = dirs.max(by: { VersionCompare.compare($0.0, $1.0) == .orderedAscending }) else {
-                Log.info("No matching version directory at \(listing)")
-                return nil
+            let sorted = dirs.sorted { VersionCompare.compare($0.0, $1.0) == .orderedDescending }
+            // ponytail: tries the 3 newest dirs only; widen if a distro leaves more empty placeholders.
+            for dir in sorted.prefix(3) {
+                let stage2 = base.contains("{dir}") ? base.replacingOccurrences(of: "{dir}", with: dir.1) : join(base, dir.1)
+                Log.info("Stage 1 → \(stage2)")
+                if let found = try await listingCandidate(parsed, rule, check, base: stage2, stageVersion: dir.0) {
+                    return found
+                }
             }
-            stageVersion = best.0
-            base = base.contains("{dir}") ? base.replacingOccurrences(of: "{dir}", with: best.1) : join(base, best.1)
-            Log.info("Stage 1 → \(base)")
+            Log.info("No version directory at \(listing) holds a matching ISO")
+            return nil
         }
+        return try await listingCandidate(parsed, rule, check, base: base, stageVersion: "")
+    }
 
-        // Stage 2: list ISO candidates and pick the highest version.
-        let text = try await fetchText(URL(string: base)!)
+    /// Stage 2: list ISO candidates at `base` and pick the highest version.
+    static func listingCandidate(_ parsed: ParsedISO, _ rule: DistroRule, _ check: CheckRule,
+                                 base: String, stageVersion: String) async throws -> UpdateCandidate? {
+        let text: String
+        do {
+            text = try await fetchText(URL(string: base)!)
+        } catch CheckError.httpStatus(404) where !stageVersion.isEmpty {
+            return nil   // version dir without this sub-path; try the next one
+        }
         let hrefs = hrefs(in: text).filter { !$0.hasPrefix("?") && !$0.hasPrefix("/") && !$0.hasSuffix("/") }
         var candidates = hrefs.filter { Regex.isMatch($0, check.isoPattern) }
         if check.archFilter {

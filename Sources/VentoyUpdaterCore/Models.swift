@@ -35,7 +35,9 @@ public enum UpdateState: Hashable {
     case checking
     case upToDate
     case noMatchingRelease     // source reachable, but nothing with this arch/variant
-    case updateAvailable(UpdateCandidate)
+    /// `lts`: the newest LTS release when `newest` is a newer non-LTS one (Ubuntu 26.10
+    /// vs 26.04.1); offered as the secondary choice. Nil when there is no distinct LTS.
+    case updateAvailable(UpdateCandidate, lts: UpdateCandidate?)
     case noUpdateSource        // parsed, but the catalog rule has no check
     case unknown               // no catalog rule matched
     case checkFailed(String)

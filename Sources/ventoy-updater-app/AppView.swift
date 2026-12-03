@@ -78,7 +78,7 @@ extension UpdateState {
 
 struct RowView: View {
     let row: Row
-    let model: AppModel
+    @ObservedObject var model: AppModel
 
     var body: some View {
         HStack(spacing: 10) {
@@ -100,10 +100,23 @@ struct RowView: View {
                 Text(row.parsed.fileName).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            stateView
-            if case .updateAvailable = row.state {
-                Button("Download") { Task { await model.download(row) } }
-                    .disabled(model.busy)
+            VStack(alignment: .trailing, spacing: 4) {
+                HStack(spacing: 10) {
+                    stateView
+                    if case .updateAvailable(let newest, _) = row.state {
+                        Button("Download") { Task { await model.download(row, newest) } }
+                            .disabled(model.busy)
+                    }
+                }
+                // Secondary offer: stay on LTS when the newest release is not one.
+                if case .updateAvailable(_, let lts?) = row.state {
+                    HStack(spacing: 10) {
+                        Text("or LTS: v\(lts.version)").font(.caption).foregroundStyle(.secondary)
+                        Button("Download LTS") { Task { await model.download(row, lts) } }
+                            .controlSize(.small)
+                            .disabled(model.busy)
+                    }
+                }
             }
         }
         .padding(.vertical, 2)
@@ -118,7 +131,7 @@ struct RowView: View {
             Text("checking…").font(.caption).foregroundStyle(.secondary)
         case .upToDate:
             Text("up to date").font(.caption).foregroundStyle(.green)
-        case .updateAvailable(let candidate):
+        case .updateAvailable(let candidate, _):
             Text("update: v\(candidate.version)")
                 .font(.caption).fontWeight(.semibold).foregroundStyle(.orange)
         case .noMatchingRelease:

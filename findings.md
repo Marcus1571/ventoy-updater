@@ -60,7 +60,16 @@ Stick: 494 GB, MBR Ventoy install, exFAT data partition `Ventoy` (fskit driver),
   largemem not selected, 26.10/27.04 dirs rejected by the LTS filter.
 - **"live-server" is not "non-LTS"** — it is Ubuntu's file-name for the server
   installer on every release (ubuntu.com/download/server offers 26.04.1 LTS and
-  26.10 under the same naming). The rule stays on the LTS track by design.
+  26.10 under the same naming).
+- **Newest + LTS (0.2.2, operator decision)** — the operator wants the newest release
+  offered first and the matching LTS below it in grey. Verified live: all four Ubuntu
+  ISOs on the stick (live-server/desktop × amd64/arm64, 26.04) → 26.10 with
+  26.04.1 LTS alternative. releases.ubuntu.com has no 27.04/ (404); cdimage has
+  `27.04/release/` but empty → the stage-1 walk falls back to 26.10. Beta ISOs in
+  26.10/ (`ubuntu-26.10-beta-…`) are rejected by the isoPattern.
+- **Download buttons disabled** — confirmed via the accessibility tree
+  (`enabled: false` while idle); RowView didn't observe the model. Fixed, re-checked
+  `enabled: true` and by screenshot.
 - **End-to-end download** — Debian netinst 13.8.0 (794,820,608 bytes) downloaded onto
   the stick, size verified, Keep both; temp dir removed. ~2.5 MB/s, line-limited (curl
   matched it). The byte-wise loop used ≈11% CPU per MB/s → replaced by a chunk

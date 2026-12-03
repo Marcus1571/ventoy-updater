@@ -70,15 +70,9 @@ final class AppModel: ObservableObject {
             }
             entries[index].state = .checking
             do {
-                let candidate = try await UpdateChecker.latest(for: parsed, rule: rule)
-                if let candidate, VersionCompare.isNewer(candidate.version, parsed.version) {
-                    entries[index].state = .updateAvailable(candidate)
-                    updates += 1
-                } else if candidate == nil {
-                    entries[index].state = .noMatchingRelease
-                } else {
-                    entries[index].state = .upToDate
-                }
+                let state = try await UpdateChecker.state(for: parsed, rule: rule)
+                entries[index].state = state
+                if case .updateAvailable = state { updates += 1 }
             } catch {
                 entries[index].state = .checkFailed(error.localizedDescription)
             }
@@ -89,8 +83,7 @@ final class AppModel: ObservableObject {
 
     // MARK: - download + replace
 
-    func download(_ row: Row) async {
-        guard case .updateAvailable(let candidate) = row.state else { return }
+    func download(_ row: Row, _ candidate: UpdateCandidate) async {
         guard let volume = volumes.first else { return }
         busy = true
         status = "Downloading \(candidate.fileName) onto the Ventoy volume…"
