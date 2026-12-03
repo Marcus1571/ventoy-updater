@@ -1,14 +1,23 @@
 # STATUS
 
-## Now (v0.2.5 — first working build, tested on a real stick)
+## Now (v0.3.0 — delete an ISO added on top of the verified 0.2.x core)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
-stick (494 GB, MBR install, exFAT, 18 ISOs). Details and measurements: `findings.md`
-("first run against a real Ventoy stick"); every fix: `CHANGELOG.md` 0.2.0.
+stick. Details and measurements: `findings.md`; every fix: `CHANGELOG.md`.
 
-Verified on the stick:
-- Discovery, free space, ISO listing (AppleDouble `._*` skipped).
+New in 0.3.0 — delete an ISO you no longer want:
+- GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
+  a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
+- `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh
+  listing on a freshly discovered Ventoy volume shows may be removed; it also
+  removes the AppleDouble `._<name>` sidecar exFAT leaves behind.
+- Verified live on the stick (2026-12-03): CLI index/out-of-range and refuse-without-
+  `--yes` paths; the core guard refused `._stolen.iso` (sidecar), a non-listed name
+  on the volume, and an ISO path on the Mac's own disk. A real delete was NOT run
+  against the stick by hand — the operator's files stay untouched.
+
+The 0.2.x verified state, unchanged:
 - Live checks: Ubuntu amd64 + arm64 live-server/desktop → 26.10, with 26.04.1 LTS
   offered below (since 0.2.2); Kubuntu/Xubuntu/Lubuntu → 26.10 + 26.04.1 LTS,
   MX 25.2 Xfce AHS → 25.3 Xfce AHS, Omarchy 4.0.0 → 4.5.0 (since 0.2.3);
@@ -21,8 +30,9 @@ Verified on the stick:
 
 Not yet exercised by hand:
 - **Replace** on the stick (deletes the old ISO; ordering reviewed and guarded, but not
-  run, to leave the operator's files alone). GUI download + Replace/Keep both dialog
-  likewise — the GUI was checked for launch, listing, the LTS line and enabled buttons.
+  run, to leave the operator's files alone), and the same goes for a real deletion —
+  the GUI download + Replace/Keep both dialog and the GUI Delete confirmation dialog
+  were only checked for launch, listing, the LTS line and enabled buttons.
 
 ## Known limitations / next candidates
 

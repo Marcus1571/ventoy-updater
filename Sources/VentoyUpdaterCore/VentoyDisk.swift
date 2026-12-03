@@ -43,6 +43,28 @@ public enum VentoyDisk {
         return out
     }
 
+    /// Deletes a top-level ISO from a Ventoy volume. Guarded: only a file that a
+    /// fresh listing on a freshly discovered Ventoy volume shows may go, so a stray
+    /// path can never reach removeItem. Also removes the AppleDouble `._<name>`
+    /// sidecar exFAT leaves behind, best effort.
+    public static func deleteISO(at url: URL) throws {
+        let name = url.lastPathComponent
+        guard name.lowercased().hasSuffix(".iso") else { throw DeleteError.notAnISO(name) }
+        let volumeURL = url.deletingLastPathComponent()
+        guard discover().contains(where: { $0.url.path == volumeURL.path }) else {
+            throw DeleteError.notOnVentoyVolume(name)
+        }
+        guard isoFiles(in: volumeURL).contains(where: { $0.url.path == url.path }) else {
+            throw DeleteError.notListed(name)
+        }
+        try FileManager.default.removeItem(at: url)
+        let sidecar = volumeURL.appendingPathComponent("._" + name)
+        if FileManager.default.fileExists(atPath: sidecar.path) {
+            try? FileManager.default.removeItem(at: sidecar)
+        }
+        Log.info("Deleted ISO: \(name)")
+    }
+
     // MARK: - diskutil plumbing
 
     static func wholeDisk(of volumePath: String) -> String? {
@@ -89,5 +111,22 @@ public enum VentoyDisk {
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         return String(data: data, encoding: .utf8) ?? ""
+    }
+}
+
+public enum DeleteError: LocalizedError {
+    case notAnISO(String)
+    case notOnVentoyVolume(String)
+    case notListed(String)
+
+    public var errorDescription: String? {
+        switch self {
+        case .notAnISO(let name):
+            return "Refusing to delete '\(name)': not an ISO file"
+        case .notOnVentoyVolume(let name):
+            return "Refusing to delete '\(name)': it is not on a discovered Ventoy volume"
+        case .notListed(let name):
+            return "Refusing to delete '\(name)': it is not a top-level ISO on the volume (anymore?)"
+        }
     }
 }

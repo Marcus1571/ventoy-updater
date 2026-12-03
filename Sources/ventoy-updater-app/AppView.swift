@@ -102,6 +102,9 @@ struct RowView: View {
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 HStack(spacing: 10) {
+                    Button("Delete…") { Task { await model.delete(row) } }
+                        .controlSize(.small)
+                        .disabled(model.busy)
                     stateView
                     if case .updateAvailable(let newest, _) = row.state {
                         Button("Download") { Task { await model.download(row, newest) } }

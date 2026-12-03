@@ -121,6 +121,34 @@ final class AppModel: ObservableObject {
         return response == .alertFirstButtonReturn ? .replace : .keepBoth
     }
 
+    // MARK: - delete an ISO
+
+    func delete(_ row: Row) async {
+        guard !Self.confirmDelete(row.parsed) else { return }
+        guard volumes.first != nil else { return }
+        busy = true
+        defer { busy = false }
+        do {
+            try VentoyDisk.deleteISO(at: row.parsed.fileURL)
+            status = "Deleted \(row.parsed.fileName)."
+            await scan()
+        } catch {
+            status = "Delete failed: \(error.localizedDescription)"
+        }
+    }
+
+    static func confirmDelete(_ iso: ParsedISO) -> Bool {
+        let size = ByteCountFormatter.string(fromByteCount: iso.sizeBytes, countStyle: .file)
+        let alert = NSAlert()
+        alert.messageText = "Delete \(iso.fileName)?"
+        alert.informativeText = "\(size) on the Ventoy volume.\nThe file is removed permanently — this cannot be undone."
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Delete")
+        alert.addButton(withTitle: "Cancel")
+        alert.buttons.first?.hasDestructiveAction = true
+        return alert.runModal() != .alertFirstButtonReturn
+    }
+
     // MARK: - formatting
 
     func humanSize(_ bytes: Int64) -> String {

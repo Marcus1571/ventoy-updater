@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 0.3.0 — 2026-12-03
+
+Behavior change: an ISO on the stick can be deleted outright (GUI button, CLI command).
+
+- `Sources/VentoyUpdaterCore/VentoyDisk.swift` — new `deleteISO(at:)` plus
+  `DeleteError`: refuses anything that is not a top-level `.iso` in a fresh
+  `isoFiles` listing on a freshly `discover()`-ed Ventoy volume, removes the file,
+  then best-effort removes the AppleDouble `._<name>` sidecar exFAT leaves behind.
+- `Sources/ventoy-updater-app/AppModel.swift` — `delete(_:)` shows a destructive
+  NSAlert confirmation first (Delete/Cancel, warning style), then deletes and rescans;
+  failure surfaces in the status line.
+- `Sources/ventoy-updater-app/AppView.swift` — per-row "Delete…" button (small,
+  disabled while busy), left of the state text.
+- `Sources/ventoy-updater-cli/main.swift` — new `delete <index> [--yes]`: without
+  `--yes` it prints what would be deleted and exits 0; with it, deletes via the same
+  guarded core function. Usage text updated.
+- `AGENTS.md`, `KB.md`, `README.md` — delete documented (feature map row, CLI usage,
+  pitch sentence).
+
 ## 0.2.5 — 2026-12-03
 
 Behavior change: Windows 10 and 11 ISOs are checked and downloaded from Microsoft.

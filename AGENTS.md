@@ -28,12 +28,14 @@ onto the Ventoy volume** (never the Mac's own disk), and finally offers Replace
   - `MicrosoftISO.swift` — Windows: page-based version check; the guarded signed-link
     handshake runs only at download time.
   - `VentoyDisk.swift` — volume discovery via `diskutil` (a volume is Ventoy when its
-    whole disk carries Ventoy's 32 MiB marker partition, named VTOYEFI or MBR type 0xEF).
+    whole disk carries Ventoy's 32 MiB marker partition, named VTOYEFI or MBR type 0xEF),
+    plus the guarded `deleteISO(at:)` for removing a listed ISO (with its AppleDouble sidecar).
   - `Downloader.swift` — chunked download into a hidden `.ventoy-updater-tmp/` on the
     volume, size + sha256 verification, `replace` / `keepBoth`.
 - `Sources/ventoy-updater-app/` — AppKit/SwiftUI GUI (`main.swift` + AppDelegate +
   AppModel + AppView).
-- `Sources/ventoy-updater-cli/` — scriptable companion (`list`, `check`, `download`).
+- `Sources/ventoy-updater-cli/` — scriptable companion (`list`, `check`, `download`,
+  `delete` requires `--yes`).
 - `Scripts/make-bundle.sh` — Mac-side: builds release and assembles `Ventoy Updater.app`.
 - `Scripts/make-icon.swift` — renders the app iconset at build time (called by
   make-bundle.sh); the Ventoy logo it uses is fetched from a pinned commit and

@@ -15,7 +15,9 @@ parsing engine and every rule live in one editable catalog — [KB.md](KB.md) do
 the schema, [STATUS.md](STATUS.md) where development stands.
 
 Also included: a scriptable CLI with the same engine (`list`, `check`,
-`download <index> [--lts] [--replace]`) — see [KB.md#running](KB.md#running).
+`download <index> [--lts] [--replace]`, `delete <index> [--yes]`), and a guarded way to
+remove an ISO you no longer want — a Delete button per row in the GUI (confirmation
+first) or the CLI — see [KB.md#running](KB.md#running).
 
 ## Build
 

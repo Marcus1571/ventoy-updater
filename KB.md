@@ -10,6 +10,7 @@
 | Check for a newer release | `UpdateChecker.state(for:rule:)` → up to date / no matching release / update (+ optional LTS alternative); built on `latest` and `latestLTS` |
 | Download onto the stick | `Downloader.download(candidate:volume:progress:)` — streams into `<volume>/.ventoy-updater-tmp/<name>.part` |
 | Finish the update | `Downloader.replace(oldURL:downloadedTemp:)` or `.keepBoth(...)` — old ISO only removed *after* the new one is on the volume and verified |
+| Delete an ISO | `VentoyDisk.deleteISO(at:)` — refuses anything that is not a top-level ISO in a fresh listing on a freshly discovered Ventoy volume; removes the AppleDouble `._<name>` sidecar too. GUI asks first; CLI needs `--yes` |
 
 ## Catalog schema (`Sources/VentoyUpdaterCore/Resources/Catalog.json`)
 
@@ -90,7 +91,7 @@ Every source verified live 2026-12-03 (see `findings.md`).
 
 ```bash
 swift build -c release                 # the first Mac-side step
-.build/release/ventoy-updater-cli list|check|download <index> [--lts] [--replace]
+.build/release/ventoy-updater-cli list|check|download <index> [--lts] [--replace]|delete <index> [--yes]
 ./Scripts/make-bundle.sh               # → build/Ventoy Updater.app
 ```
 

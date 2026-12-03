@@ -5,6 +5,7 @@ import VentoyUpdaterCore
 //   ventoy-updater-cli list
 //   ventoy-updater-cli check
 //   ventoy-updater-cli download <index> [--lts] [--replace]
+//   ventoy-updater-cli delete <index> [--yes]
 
 let args = Array(CommandLine.arguments.dropFirst())
 let catalog = DistroCatalog()
@@ -19,6 +20,8 @@ func usage() -> Never {
       download <index> [--lts] [--replace]
                                   Download the newer ISO onto the Ventoy volume;
                                   --replace swaps it in once verified
+      delete <index> [--yes]      Permanently remove an ISO from the Ventoy volume;
+                                  refuses without --yes
     """)
     exit(2)
 }
@@ -146,6 +149,31 @@ case "download":
         sem.signal()
     }
     sem.wait()
+    exit(0)
+
+case "delete":
+    guard args.count >= 2, let index = Int(args[1]) else { usage() }
+    let assumeYes = args.contains("--yes")
+    guard let volume = pickVolume() else { exit(1) }
+    let all = rows(volume: volume)
+    guard all.indices.contains(index) else {
+        print("No ISO at index \(index) (run `list` to see indices)")
+        exit(1)
+    }
+    let iso = all[index]
+    guard assumeYes else {
+        print("Would delete: \(iso.fileName) (\(humanSize(iso.sizeBytes))) from \(volume.name)")
+        print("This permanently removes the file from the Ventoy volume.")
+        print("Re-run with --yes to delete it.")
+        exit(0)
+    }
+    do {
+        try VentoyDisk.deleteISO(at: iso.fileURL)
+        print("Deleted \(iso.fileName)")
+    } catch {
+        print("Delete failed: \(error.localizedDescription)")
+        exit(1)
+    }
     exit(0)
 
 default:
