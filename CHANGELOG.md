@@ -1,5 +1,53 @@
 # CHANGELOG
 
+## 0.2.0 — 2026-12-03
+
+First Mac build and first run against a real Ventoy stick (MBR install, exFAT data
+partition, 18 ISOs). The 0.1.1 main-actor fixes compiled clean; everything below was
+found by running it.
+
+Behavior changes (fixes):
+- `Sources/VentoyUpdaterCore/DistroCatalog.swift` — **the app crashed at launch**:
+  `Bundle.module` traps when SwiftPM's resource bundle is missing, and `make-bundle.sh`
+  never copied it (SwiftPM also expects it at the .app root, where codesign forbids it).
+  New `embeddedCatalogURL()`: `Bundle.main` (the .app's `Contents/Resources`) first,
+  then the SwiftPM bundle next to the executable (dev builds). New optional
+  `CheckRule.variantUrls`.
+- `Scripts/make-bundle.sh` — copies `Catalog.json` into `Contents/Resources`.
+- `Sources/VentoyUpdaterCore/VentoyDisk.swift` — **no stick was ever found**, three bugs:
+  the whole-disk key is `ParentWholeDisk` (was `ParentWholeDiskAsDiskName`, absent);
+  an MBR Ventoy install leaves the VTOYEFI partition unnamed (type `0xEF`, 32 MiB, no
+  file system macOS mounts), so it now matches by name *or* type + exact 32 MiB size;
+  free space read `volumeAvailableCapacityForImportantUsage`, which is 0 on fskit exFAT
+  (every download would have failed the space check) — now `volumeAvailableCapacity`.
+  ISO listing skips AppleDouble `._*.iso` sidecars macOS writes on exFAT.
+- `Sources/VentoyUpdaterCore/UpdateChecker.swift` — **wrong-image updates**: listing
+  candidates were filtered by arch only, so a live-server ISO was offered the desktop
+  ISO and Debian DVD-1 was offered netinst; Replace would have swapped the image type.
+  Candidates must now carry the parsed variant (`hrefMatchesVariant`). `variantUrls`
+  picks a per-variant base URL (Debian DVD lives in `iso-dvd/`).
+- `Sources/VentoyUpdaterCore/ISOParser.swift` — arch/variant tokens used `\b`, which
+  treats `_` as a word char (`Win11_25H2_English_x64`, `MX-25.2_Xfce_ahs_x64` parsed no
+  arch/variant); now non-alphanumeric boundaries. Added `64bit`, `32bit`, `x64v1`–`v3`
+  arch tokens and the `dvd` variant.
+- `Sources/VentoyUpdaterCore/Models.swift` — new `UpdateState.noMatchingRelease`;
+  display name renders `dvd` as "DVD".
+- `Sources/ventoy-updater-app/AppModel.swift`, `AppView.swift`,
+  `Sources/ventoy-updater-cli/main.swift` — "nothing matching at the source" is shown
+  as such instead of "up to date".
+- `Sources/VentoyUpdaterCore/Downloader.swift` — byte-by-byte `AsyncBytes` loop
+  (≈11% CPU per MB/s, would cap near 9 MB/s) replaced by `ChunkSink`, a URLSession
+  data delegate that writes + hashes each chunk on the delegate queue (≈2.5% CPU per
+  MB/s; blocking writes give backpressure instead of RAM buffering). Non-2xx HTTP now
+  fails the download. Progress reported at most once per MiB.
+  `download` refuses up front when the new file name already exists on the volume
+  (an earlier Keep both), and `replace` checks the destination before removing the
+  old ISO — previously a name clash failed the move *after* the old ISO was deleted.
+
+No behavior change:
+- `Sources/ventoy-updater-app/AppDelegate.swift` — window title "Ventoy Updater".
+- `Sources/ventoy-updater-cli/main.swift` — unused binding warning removed.
+
 ## 0.1.1 — 2026-12-03
 
 Compile-loop fixes from the first Mac build attempt (macOS 27.2 toolchain), still

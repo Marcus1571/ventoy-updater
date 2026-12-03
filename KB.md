@@ -4,8 +4,8 @@
 
 | Capability | Where |
 |---|---|
-| Find Ventoy volumes | `VentoyDisk.discover()` — volume whose whole disk has a `VTOYEFI` partition (via `diskutil info -plist` + `diskutil list -plist`) |
-| List ISOs | `VentoyDisk.isoFiles(in:)` — top-level `*.iso` with sizes |
+| Find Ventoy volumes | `VentoyDisk.discover()` — volume whose whole disk (`ParentWholeDisk` from `diskutil info -plist`) carries Ventoy's marker partition in `diskutil list -plist`: named `VTOYEFI` (GPT install) or unnamed type `0xEF` of exactly 32 MiB (MBR install; macOS mounts no file system there) |
+| List ISOs | `VentoyDisk.isoFiles(in:)` — top-level `*.iso` with sizes, skipping AppleDouble `._*` sidecars macOS writes on exFAT |
 | Parse a file name | `ISOParser.parse(fileName:sizeBytes:fileURL:catalog:)` → OS name, version, arch, variant; generic fallback keeps unknown names visible |
 | Check for a newer release | `UpdateChecker.latest(for:rule:)` |
 | Download onto the stick | `Downloader.download(candidate:volume:progress:)` — streams into `<volume>/.ventoy-updater-tmp/<name>.part` |
@@ -27,6 +27,12 @@ order the array most-specific first), `notMatch` (optional exclusions),
 - `versionDirFilter`: `lts` = even year + minor `.04` (Ubuntu)
 - `isoPattern`: final-stage href filter (anchors may use the trailing `/` or `.iso$`)
 - `archFilter`: true = only hrefs whose arch token matches the parsed ISO arch
+- `variantUrls`: listing only, optional — parsed variant → alternate base URL (same
+  `{arch}` rules), e.g. Debian `dvd` → `…/current/{arch}/iso-dvd/`
+
+Listing candidates must also carry the parsed variant as a token (`live-server` never
+gets `desktop`, `dvd` never gets `netinst`). When nothing matches, the row reads
+"no matching release at source", not "up to date".
 - `variantPreference`: fedoraReleases only, when the disk ISO has no parseable variant
 
 Version comparison is numeric-aware (`1.10` > `1.9`, `2026.12` > `2026.3`). Candidates
@@ -48,6 +54,14 @@ swift build -c release                 # the first Mac-side step
 
 Rich logging: `os_log` (subsystem `org.ventoy-updater`) plus
 `~/Library/Logs/ventoy-updater.log`.
+
+The embedded catalog is found via `Bundle.main` (the .app's `Contents/Resources`,
+copied there by `make-bundle.sh`), else the SwiftPM resource bundle next to the
+executable; never `Bundle.module`, which traps when that bundle is missing.
+
+Downloads go through `ChunkSink` (URLSession data delegate): each chunk is written and
+hashed on the delegate queue, so a slow stick throttles the transfer rather than
+buffering it in RAM.
 
 User catalog override (whole-file replacement):
 `~/Library/Application Support/ventoy-updater/catalog.json`.

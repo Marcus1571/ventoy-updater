@@ -28,7 +28,7 @@ Bugs found and fixed by that sweep before they could ship:
 ## 2026-12-03 — parsing decisions
 
 - Arch normalization: amd64/x64/x64v2/x86_64/x86-64 → `x86_64`; arm64/aarch64 →
-  `aarch64`; i386/i686/x86 → `i386`. Missing arch (e.g. Mint "64bit") stays empty.
+  `aarch64`; i386/i686/x86 → `i386`. Mint's "64bit" → `x86_64` since 0.2.0 (was left empty).
 - Fedora version needs its own pattern: file names carry `40-1.14` (release-compose);
   the generic pattern would report `1.14`.
 - Ubuntu's LTS filter is (even year AND minor == 04): excludes the .10 Octobers *and*
@@ -36,3 +36,30 @@ Bugs found and fixed by that sweep before they could ship:
 - Ubuntu flavors (kubuntu/lubuntu/xubuntu/edubuntu/ubuntu-mate/…) are excluded by
   `notMatch` — the ubuntu checker would serve the GNOME desktop ISO to a flavor user.
 - Windows ISOs: no official direct-download source; rule is parse-only (`check: null`).
+
+## 2026-12-03 — first run against a real Ventoy stick (Mac, macOS 27.2)
+
+Stick: 494 GB, MBR Ventoy install, exFAT data partition `Ventoy` (fskit driver),
+18 ISOs. Verdicts:
+
+- **Discovery** — failed three ways (wrong plist key, unnamed MBR VTOYEFI partition,
+  0 free bytes from the "important usage" capacity key on fskit exFAT). Fixed in 0.2.0;
+  `diskutil list -plist` shows the marker as `Content = 0xEF`, `Size = 33554432`, no name.
+- **AppleDouble** — the volume holds a `._name.iso` (4 KB) next to every ISO; they
+  must never be listed or offered for update.
+- **Variant mismatch** — live check offered `ubuntu-26.04.1-desktop-amd64.iso` for a
+  live-server ISO and netinst for Debian DVD-1. Fixed (variant must match).
+- **Sources re-verified live after the fix** — Ubuntu 26.04 live-server/desktop amd64 →
+  26.04.1 of the same variant; Debian DVD-1 (amd64, arm64) → 13.8.0 DVD-1 from
+  `current/{arch}/iso-dvd/`; Debian netinst → 13.8.0; Tails 7.10 → 7.18; Mint 22.3
+  editions up to date.
+- **Ubuntu arm64 not covered** — releases.ubuntu.com carries amd64 only; arm64 lives at
+  `cdimage.ubuntu.com/ubuntu/releases/<ver>/release/` (old path 301-redirects there),
+  a different layout (extra `release/` level, `+largemem` server variant). Shows
+  "no matching release at source" for now.
+- **End-to-end download** — Debian netinst 13.8.0 (794,820,608 bytes) downloaded onto
+  the stick, size verified, Keep both; temp dir removed. ~2.5 MB/s, line-limited (curl
+  matched it). The byte-wise loop used ≈11% CPU per MB/s → replaced by a chunk
+  delegate at ≈2.5% per MB/s (measured on the Tails 7.18 download).
+- **App launch** — crashed (`Bundle.module` assertion, resource bundle not in the .app).
+  Fixed; screenshot-checked the window listing all 18 ISOs.
