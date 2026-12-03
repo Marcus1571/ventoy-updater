@@ -1,5 +1,21 @@
 # findings
 
+## 2026-12-03 — v1.0.0 notarization (first distribution DMG)
+
+`Scripts/make-dmg.sh` (copied from dotbar's pipeline, shared `diskledplus-notary`
+profile) produced `build/dist/VentoyUpdater-1.0.0.dmg`:
+
+- **First submit: Invalid.** Reason (via `notarytool log`): the nested
+  `ventoy-updater-cli` binary in `Contents/MacOS/` was unsigned — no Developer ID
+  signature, no timestamp, no hardened runtime. The bundle carries TWO executables
+  (GUI + CLI), unlike the sibling apps; the app-level signature covers neither.
+- **Fix:** `make-bundle.sh` signs the nested CLI first (Developer ID, hardened
+  runtime, timestamp), then the bundle. Second submit: **Accepted**, stapled,
+  validated. `spctl -a -vv` on the staged app: `source=Notarized Developer ID`.
+- Second lesson the same day: a broken fallback in `make-bundle.sh` ran
+  `codesign --force "$APP"` without `--sign` when `SIGN_IDENTITY` was unset
+  (unquoted `$IDENTITY_ARGS` word-split the identity). Both fixed in 1.0.1.
+
 ## 2026-12-03 — catalog source verification (live, from the authoring session)
 
 Every rule in `Catalog.json` was checked against the real endpoint and the exact regex

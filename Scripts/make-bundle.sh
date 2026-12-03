@@ -39,11 +39,13 @@ VERSION="${VERSION:-$(git describe --tags --always 2>/dev/null || echo "0.0.0-de
 # build (make-dmg.sh) — it gets the hardened runtime + timestamp that Apple
 # notarization requires. Without it (dev installs) the app stays ad-hoc signed.
 SIGN_IDENTITY="${SIGN_IDENTITY:-}"
-IDENTITY_ARGS=""
-if [ -n "$SIGN_IDENTITY" ] && security find-identity -p codesigning 2>/dev/null | grep -q "\"$SIGN_IDENTITY\""; then
-    IDENTITY_ARGS="--options runtime --timestamp --sign $SIGN_IDENTITY"
-elif [ -n "$SIGN_IDENTITY" ]; then
-    echo "warning: '$SIGN_IDENTITY' not in keychain — falling back to ad-hoc signing" >&2
+DIST_SIGN=0
+if [ -n "$SIGN_IDENTITY" ]; then
+    if security find-identity -p codesigning 2>/dev/null | grep -q "\"$SIGN_IDENTITY\""; then
+        DIST_SIGN=1
+    else
+        echo "warning: '$SIGN_IDENTITY' not in keychain — falling back to ad-hoc signing" >&2
+    fi
 fi
 
 cat > "$APP/Contents/Info.plist" <<EOF
@@ -75,8 +77,10 @@ else
     echo "warning: assets/paypal-qr.png missing — About page will show the link only" >&2
 fi
 
-if [ -n "$IDENTITY_ARGS" ]; then
-    codesign --force $IDENTITY_ARGS "$APP"
+if [ "$DIST_SIGN" = 1 ]; then
+    # Nested code must be signed before the bundle or notarization fails on it.
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/ventoy-updater-cli"
+    codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
 else
     codesign --force --sign - "$APP"
 fi

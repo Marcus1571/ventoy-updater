@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## 1.0.1 — 2026-12-03
+
+Behavior change: none (build-script fixes needed to make the 1.0.0 DMG notarizable;
+the shipped DMG was rebuilt from this state as VentoyUpdater-1.0.1.dmg).
+
+- `Scripts/make-bundle.sh` — sign the nested `ventoy-updater-cli` executable before
+  the bundle when a Developer ID identity is in use: without it Apple rejects the
+  notarization ("binary is not signed with a valid Developer ID certificate", no
+  timestamp, no hardened runtime — the bundle carries two executables, and the
+  app-level signature does not cover the second one). Also fixed the ad-hoc
+  fallback, which ran codesign without `--sign`, and replaced an unquoted
+  word-splitting-prone `$IDENTITY_ARGS` with a flag.
+- `findings.md` — notarization run documented (first Invalid, then Accepted).
+
 ## 1.0.0 — 2026-12-03
 
 Behavior change: first public distribution — Developer ID signed, notarized DMG,

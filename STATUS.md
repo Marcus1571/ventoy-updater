@@ -62,6 +62,8 @@ Not yet exercised by hand:
 - Build loop: `swift build -c release`, then `./Scripts/make-bundle.sh`.
 - Distribution: `./Scripts/make-dmg.sh` → `build/dist/VentoyUpdater-<version>.dmg`
   (Developer ID signed, notarized, stapled; version from CHANGELOG's top heading).
-  Notarization result: Accepted, 2026-12-03 (see `findings.md`).
+  Notarization: Accepted 2026-12-03 after signing the nested CLI binary first
+  (first submit was Invalid — see `findings.md`); verified `spctl: Notarized
+  Developer ID`. Latest DMG ships with the v1.0.1 release.
 - The global gitleaks hook prints a harmless "git-lfs was not found" warning — ignore it.
 - `.build/` and `build/` are gitignored; never commit build outputs.
