@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v1.0.2 — published, notarized DMG; About window reopen crash fixed)
+## Now (v1.0.3 — legal disclaimer + derefered Ventoy links on the published app)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -13,7 +13,9 @@ update label carries the new ISO's size). 1.0.0 adds the distribution pipeline:
 (shared `diskledplus-notary` profile), the About mini page (⌘, — PayPal QR,
 tier buttons, bug link, MIT/license card) and a proper app menu. 1.0.1 fixed the
 distribution signing (nested CLI binary must be signed before the bundle);
-1.0.2 fixes an About-window crash on reopen (`isReleasedWhenClosed`).
+1.0.2 fixes an About-window crash on reopen (`isReleasedWhenClosed`); 1.0.3 adds
+the non-affiliation disclaimer (README + About) and sends every link to Ventoy
+through the href.li dereferer (no referrer leaks to ventoy.net).
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
 - `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh

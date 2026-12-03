@@ -35,9 +35,28 @@ struct AboutView: View {
                 .font(.footnote).foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+            disclaimer
         }
         .padding(20)
         .frame(width: 300)
+    }
+
+    /// Legal disclaimer: independent, unofficial, no affiliation or endorsement,
+    /// nothing of Ventoy's shipped here — and the pointer to the official source,
+    /// derefered via href.li so the click leaks no referrer to ventoy.net.
+    private var disclaimer: some View {
+        VStack(spacing: 4) {
+            Text("Unofficial, independent tool — not affiliated with, endorsed by, or connected to the Ventoy project or its maintainers. \"Ventoy\" and related marks belong to their respective owners; none of their software is included or modified here.")
+                .font(.caption2).foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Want the original? Please download Ventoy from its own site:")
+                .font(.caption2).foregroundColor(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Link("ventoy.net", destination: URL(string: "https://href.li/?https://www.ventoy.net/")!)
+                .font(.caption2)
+        }
     }
 
     /// Card builder — the sibling apps' pattern: badge + bold title on top,

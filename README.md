@@ -1,6 +1,16 @@
 # ventoy-updater
 
-A native macOS app for keeping the ISOs on a [Ventoy](https://www.ventoy.net/) USB disk
+> **Unofficial, independent project.** Ventoy Updater is a third-party tool. It is
+> not affiliated with, associated with, authorized by, endorsed by, or in any way
+> officially connected to the Ventoy project or its maintainers. The name "Ventoy"
+> appears only to describe what the tool is for; the name and any related
+> trademarks belong to their respective owners. This repository contains none of
+> Ventoy's software and modifies none of it. If you want Ventoy itself — or
+> anything about it — please visit the [official website](https://href.li/?https://www.ventoy.net/)
+> and download it from its own source. This tool only manages ISO files already on
+> your own USB disk; it ships with no warranty (see [LICENSE](LICENSE)).
+
+A native macOS app for keeping the ISOs on a [Ventoy](https://href.li/?https://www.ventoy.net/) USB disk
 current. Plug the stick in and it reads the ISOs — not just file names, but the real
 OS, version, architecture and variant carried in each name — checks each distro's
 official source for a newer release, and downloads the new ISO **straight onto the

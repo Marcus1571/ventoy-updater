@@ -1,5 +1,22 @@
 # CHANGELOG
 
+## 1.0.3 — 2026-12-03
+
+Behavior change: legal disclaimer (README + About page), and all links to Ventoy
+derefered via href.li so no referrer is sent to ventoy.net.
+
+- `README.md` — an "Unofficial, independent project" blockquote right under the
+  title: no affiliation with, association with, authorization, endorsement of, or
+  connection to the Ventoy project or its maintainers; the name used only to
+  describe purpose; trademarks belong to their respective owners; none of
+  Ventoy's software is included or modified; the official site is where to get
+  Ventoy; no warranty per the MIT LICENSE. The intro link now goes through
+  `https://href.li/?https://www.ventoy.net/`.
+- `Sources/ventoy-updater-app/AboutView.swift` — same disclaimer condensed below
+  the tagline, with a derefered ventoy.net link ("Want the original? download it
+  from its own site").
+- `KB.md` — About page documented with the disclaimer.
+
 ## 1.0.2 — 2026-12-03
 
 Behavior change: crash fix — the About window could be opened only once per launch.
