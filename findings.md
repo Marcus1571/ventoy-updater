@@ -53,10 +53,14 @@ Stick: 494 GB, MBR Ventoy install, exFAT data partition `Ventoy` (fskit driver),
   26.04.1 of the same variant; Debian DVD-1 (amd64, arm64) → 13.8.0 DVD-1 from
   `current/{arch}/iso-dvd/`; Debian netinst → 13.8.0; Tails 7.10 → 7.18; Mint 22.3
   editions up to date.
-- **Ubuntu arm64 not covered** — releases.ubuntu.com carries amd64 only; arm64 lives at
-  `cdimage.ubuntu.com/ubuntu/releases/<ver>/release/` (old path 301-redirects there),
-  a different layout (extra `release/` level, `+largemem` server variant). Shows
-  "no matching release at source" for now.
+- **Ubuntu arm64** — releases.ubuntu.com carries amd64 only; arm64 lives at
+  `cdimage.ubuntu.com/ubuntu/releases/<ver>/release/` (the `/releases/` path
+  301-redirects there), plus a `+largemem` server variant. Covered since 0.2.1 via
+  `archUrls` + `{dir}`; verified live: live-server and desktop arm64 26.04 → 26.04.1,
+  largemem not selected, 26.10/27.04 dirs rejected by the LTS filter.
+- **"live-server" is not "non-LTS"** — it is Ubuntu's file-name for the server
+  installer on every release (ubuntu.com/download/server offers 26.04.1 LTS and
+  26.10 under the same naming). The rule stays on the LTS track by design.
 - **End-to-end download** — Debian netinst 13.8.0 (794,820,608 bytes) downloaded onto
   the stick, size verified, Keep both; temp dir removed. ~2.5 MB/s, line-limited (curl
   matched it). The byte-wise loop used ≈11% CPU per MB/s → replaced by a chunk

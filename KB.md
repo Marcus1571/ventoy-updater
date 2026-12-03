@@ -29,6 +29,10 @@ order the array most-specific first), `notMatch` (optional exclusions),
 - `archFilter`: true = only hrefs whose arch token matches the parsed ISO arch
 - `variantUrls`: listing only, optional — parsed variant → alternate base URL (same
   `{arch}` rules), e.g. Debian `dvd` → `…/current/{arch}/iso-dvd/`
+- `archUrls`: listing only, optional — parsed arch → alternate base URL (wins over
+  `variantUrls`), e.g. Ubuntu `aarch64` → cdimage.ubuntu.com
+- `{dir}` in any listing base URL: where the stage-1 version dir is inserted when it is
+  not the last segment (`…/releases/{dir}release/`); without it the dir is appended
 
 Listing candidates must also carry the parsed variant as a token (`live-server` never
 gets `desktop`, `dvd` never gets `netinst`). When nothing matches, the row reads

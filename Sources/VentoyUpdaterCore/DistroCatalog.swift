@@ -28,6 +28,11 @@ public struct CheckRule: Decodable, Hashable {
     /// Listing only: parsed variant -> alternate base URL (same "{arch}" rules),
     /// for sites that keep variants in separate directories (Debian iso-dvd/).
     public let variantUrls: [String: String]?
+    /// Listing only: parsed arch -> alternate base URL (wins over variantUrls), for
+    /// sites that host some arches elsewhere (Ubuntu arm64 on cdimage.ubuntu.com).
+    /// A "{dir}" in any base URL marks where the stage-1 version dir goes when it is
+    /// not the last path segment (".../releases/{dir}release/").
+    public let archUrls: [String: String]?
 }
 
 /// One distro rule: how ISO file names for it are parsed, and how to check updates.

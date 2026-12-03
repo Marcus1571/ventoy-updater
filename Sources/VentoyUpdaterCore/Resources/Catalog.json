@@ -21,9 +21,10 @@
     "check": {
       "kind": "listing",
       "url": "https://releases.ubuntu.com/",
+      "archUrls": {"aarch64": "https://cdimage.ubuntu.com/ubuntu/releases/{dir}release/"},
       "versionDirPattern": "^([0-9]+\\.[0-9]+(\\.[0-9]+)?)/$",
       "versionDirFilter": "lts",
-      "isoPattern": "^ubuntu-([0-9.]+)-(desktop|live-server|server)-amd64\\.iso$",
+      "isoPattern": "^ubuntu-([0-9.]+)-(desktop|live-server|server)-(amd64|arm64)\\.iso$",
       "archFilter": true
     }
   },

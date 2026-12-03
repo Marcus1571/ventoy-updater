@@ -1,5 +1,20 @@
 # CHANGELOG
 
+## 0.2.1 — 2026-12-03
+
+Behavior change: Ubuntu arm64 ISOs (live-server and desktop) now get updates. They
+showed "no matching release at source" because releases.ubuntu.com carries amd64 only.
+
+- `Sources/VentoyUpdaterCore/DistroCatalog.swift` — new optional `CheckRule.archUrls`
+  (parsed arch → alternate base URL, wins over `variantUrls`).
+- `Sources/VentoyUpdaterCore/UpdateChecker.swift` — `{arch}`-style `{dir}` placeholder:
+  when a base URL contains `{dir}`, stage 1 lists the part before it and stage 2
+  substitutes the chosen version dir there (for layouts like
+  `…/releases/<ver>/release/`). URLs without `{dir}` behave as before.
+- `Sources/VentoyUpdaterCore/Resources/Catalog.json` — ubuntu: `archUrls.aarch64` =
+  `https://cdimage.ubuntu.com/ubuntu/releases/{dir}release/`; `isoPattern` accepts
+  `amd64|arm64` (`+largemem` server images stay excluded by the pattern and archFilter).
+
 ## 0.2.0 — 2026-12-03
 
 First Mac build and first run against a real Ventoy stick (MBR install, exFAT data

@@ -45,7 +45,7 @@ public enum UpdateChecker {
     // MARK: - listing
 
     static func checkListing(_ parsed: ParsedISO, _ rule: DistroRule, _ check: CheckRule) async throws -> UpdateCandidate? {
-        var base = check.variantUrls?[parsed.variant] ?? check.url
+        var base = check.archUrls?[parsed.arch] ?? check.variantUrls?[parsed.variant] ?? check.url
         if base.contains("{arch}") {
             let token = archDirToken(for: parsed.arch, rule: rule)
             guard !token.isEmpty else {
@@ -58,7 +58,8 @@ public enum UpdateChecker {
         // Stage 1 (Ubuntu, Linux Mint): walk into the highest version directory.
         var stageVersion = ""
         if let dirPattern = check.versionDirPattern {
-            let text = try await fetchText(URL(string: base)!)
+            let listing = base.components(separatedBy: "{dir}")[0]
+            let text = try await fetchText(URL(string: listing)!)
             let dirs = hrefs(in: text).compactMap { href -> (String, String)? in
                 // Match the raw href so patterns may anchor on the trailing "/".
                 guard let v = Regex.firstGroup(href, dirPattern) else { return nil }
@@ -67,11 +68,11 @@ public enum UpdateChecker {
                 return (v, href)
             }
             guard let best = dirs.max(by: { VersionCompare.compare($0.0, $1.0) == .orderedAscending }) else {
-                Log.info("No matching version directory at \(base)")
+                Log.info("No matching version directory at \(listing)")
                 return nil
             }
             stageVersion = best.0
-            base = join(base, best.1)
+            base = base.contains("{dir}") ? base.replacingOccurrences(of: "{dir}", with: best.1) : join(base, best.1)
             Log.info("Stage 1 → \(base)")
         }
 

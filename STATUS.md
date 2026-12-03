@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v0.2.0 — first working build, tested on a real stick)
+## Now (v0.2.1 — first working build, tested on a real stick)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -9,7 +9,8 @@ stick (494 GB, MBR install, exFAT, 18 ISOs). Details and measurements: `findings
 
 Verified on the stick:
 - Discovery, free space, ISO listing (AppleDouble `._*` skipped).
-- Live checks: Ubuntu amd64 live-server/desktop → 26.04.1 same variant; Debian DVD-1
+- Live checks: Ubuntu amd64 + arm64 live-server/desktop → 26.04.1 same variant (arm64
+  since 0.2.1); Debian DVD-1
   (amd64, arm64) and netinst → 13.8.0 same variant; Tails → 7.18; Mint up to date.
 - Downloads onto the stick, Keep both: Debian netinst 13.8.0 (size-verified) and
   Tails 7.18 (sha256-verified). Both new ISOs are now on the stick next to the old ones.
@@ -22,9 +23,6 @@ Not yet exercised by hand:
 
 ## Known limitations / next candidates
 
-- Ubuntu arm64 ISOs: "no matching release at source" — arm64 lives on cdimage.ubuntu.com
-  with a different layout (see findings). Needs a per-arch URL plus the extra
-  `release/` level.
 - Ubuntu flavors (kubuntu/lubuntu/xubuntu), MX Linux, omarchy: no rule ("unrecognized").
 - `.img` files (Tails ships one) are not listed; ISOs only.
 - After Keep both, the old ISO still shows "update available"; downloading it again is
