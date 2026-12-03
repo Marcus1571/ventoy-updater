@@ -1,5 +1,30 @@
 # CHANGELOG
 
+## 0.2.3 — 2026-12-03
+
+Behavior changes: five more distros get update checks (the operator supplied the
+download pages); every ISO on the test stick now has a source.
+
+- `Sources/VentoyUpdaterCore/Resources/Catalog.json` — new rules: `kubuntu`, `xubuntu`,
+  `lubuntu` (cdimage.ubuntu.com, same `{dir}release/` layout, LTS track → LTS
+  alternative), `mx` (sourceforgeRss), `omarchy` (listing over omarchy.org's links,
+  x86 only; aarch64 files excluded via `notMatch`).
+- `Sources/VentoyUpdaterCore/DistroCatalog.swift` — new kind `sourceforgeRss`.
+- `Sources/VentoyUpdaterCore/UpdateChecker.swift`:
+  - `checkSourceForge`: reads `<media:content url filesize>` from a SourceForge RSS feed.
+  - Stage 2 refactored into `pick(_:…)`, shared by listing and sourceforgeRss; candidates
+    are (file name, URL, size) entries. `isoPattern` now matches the *file name*, so
+    absolute links (omarchy.org → iso.omarchy.org) work; existing patterns already
+    targeted file names, so no behavior change for them.
+  - `variantMatches`: with a rule `variantPattern`, the candidate's variant must be equal,
+    not merely contain the token — MX `Xfce` would otherwise match `Xfce_ahs` (a
+    different kernel). Rules without a pattern keep token matching.
+  - `hrefMatchesArch`: non-alphanumeric token boundaries instead of `-tok-`/`-tok.iso`,
+    so `MX-…_x64.iso` matches. Ubuntu's `+largemem` stays excluded by its isoPattern.
+- `Sources/VentoyUpdaterCore/Models.swift` — variant label: `_` splits words, `dvd`/
+  `ahs`/`kde` uppercased ("MX Linux Xfce AHS").
+- `README.md`, `KB.md` — distro list, schema.
+
 ## 0.2.2 — 2026-12-03
 
 Behavior changes:

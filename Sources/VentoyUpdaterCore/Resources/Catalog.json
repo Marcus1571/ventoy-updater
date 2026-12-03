@@ -13,6 +13,70 @@
     }
   },
   {
+    "id": "kubuntu",
+    "name": "Kubuntu",
+    "match": ["kubuntu"],
+    "check": {
+      "kind": "listing",
+      "url": "https://cdimage.ubuntu.com/kubuntu/releases/{dir}release/",
+      "versionDirPattern": "^([0-9]+\\.[0-9]+(\\.[0-9]+)?)/$",
+      "versionDirFilter": "lts",
+      "isoPattern": "^kubuntu-([0-9.]+)-(desktop|minimal)-(amd64|arm64)\\.iso$",
+      "archFilter": true
+    }
+  },
+  {
+    "id": "xubuntu",
+    "name": "Xubuntu",
+    "match": ["xubuntu"],
+    "check": {
+      "kind": "listing",
+      "url": "https://cdimage.ubuntu.com/xubuntu/releases/{dir}release/",
+      "versionDirPattern": "^([0-9]+\\.[0-9]+(\\.[0-9]+)?)/$",
+      "versionDirFilter": "lts",
+      "isoPattern": "^xubuntu-([0-9.]+)-(desktop|minimal)-(amd64|arm64)\\.iso$",
+      "archFilter": true
+    }
+  },
+  {
+    "id": "lubuntu",
+    "name": "Lubuntu",
+    "match": ["lubuntu"],
+    "check": {
+      "kind": "listing",
+      "url": "https://cdimage.ubuntu.com/lubuntu/releases/{dir}release/",
+      "versionDirPattern": "^([0-9]+\\.[0-9]+(\\.[0-9]+)?)/$",
+      "versionDirFilter": "lts",
+      "isoPattern": "^lubuntu-([0-9.]+)-(desktop|minimal)-(amd64|arm64)\\.iso$",
+      "archFilter": true
+    }
+  },
+  {
+    "id": "mx",
+    "name": "MX Linux",
+    "match": ["mx-"],
+    "versionPattern": "^MX-([0-9.]+)_",
+    "variantPattern": "^MX-[0-9.]+_(.+)_(?:x64|386)",
+    "check": {
+      "kind": "sourceforgeRss",
+      "url": "https://sourceforge.net/projects/mx-linux/rss?path=/Final",
+      "isoPattern": "^MX-[0-9.]+_.+_(x64|386)\\.iso$",
+      "archFilter": true
+    }
+  },
+  {
+    "id": "omarchy",
+    "name": "Omarchy",
+    "match": ["omarchy"],
+    "notMatch": ["aarch64", "arm64"],
+    "check": {
+      "kind": "listing",
+      "url": "https://omarchy.org/",
+      "isoPattern": "^omarchy-([0-9.]+)(-x86)?\\.iso$",
+      "archFilter": false
+    }
+  },
+  {
     "id": "ubuntu",
     "name": "Ubuntu",
     "match": ["ubuntu"],

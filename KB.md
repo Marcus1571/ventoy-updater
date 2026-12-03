@@ -19,7 +19,10 @@ order the array most-specific first), `notMatch` (optional exclusions),
 `check` (null = parse-only, GUI shows "no update source").
 
 `check` fields:
-- `kind`: `listing` | `fedoraReleases` | `tailsLatest`
+- `kind`: `listing` | `fedoraReleases` | `tailsLatest` | `sourceforgeRss`
+  (`sourceforgeRss`: a SourceForge project feed, `…/rss?path=/<dir>`; each file comes
+  from `<media:content url="…/<file>/download" filesize="N">`, so size is known up front
+  and the `/download` link redirects to a mirror)
 - `url`: source; `{arch}` is substituted (default tokens: x86_64→amd64, aarch64→arm64,
   i386→i386; override per rule with `archDirTokens`)
 - `versionDirPattern`: optional stage-1 walk — regex over hrefs (group 1 = version),
@@ -29,8 +32,10 @@ order the array most-specific first), `notMatch` (optional exclusions),
   Ubuntu). The main offer ignores it (newest release); the LTS candidate uses it and is
   shown as a second, grey offer when it differs from the newest and is newer than the
   ISO on the stick (`UpdateChecker.state`, `UpdateState.updateAvailable(_, lts:)`)
-- `isoPattern`: final-stage href filter (anchors may use the trailing `/` or `.iso$`)
-- `archFilter`: true = only hrefs whose arch token matches the parsed ISO arch
+- `isoPattern`: matched against the candidate's *file name* (last path component of a
+  relative or absolute href, or of the RSS file URL), e.g. `^kubuntu-([0-9.]+)-…\.iso$`
+- `archFilter`: true = only files whose arch token (non-alphanumeric boundaries, so
+  `_x64` counts) matches the parsed ISO arch
 - `variantUrls`: listing only, optional — parsed variant → alternate base URL (same
   `{arch}` rules), e.g. Debian `dvd` → `…/current/{arch}/iso-dvd/`
 - `archUrls`: listing only, optional — parsed arch → alternate base URL (wins over
@@ -38,7 +43,8 @@ order the array most-specific first), `notMatch` (optional exclusions),
 - `{dir}` in any listing base URL: where the stage-1 version dir is inserted when it is
   not the last segment (`…/releases/{dir}release/`); without it the dir is appended
 
-Listing candidates must also carry the parsed variant as a token (`live-server` never
+With a rule `variantPattern`, a candidate's own extracted variant must *equal* the ISO's
+(MX `xfce` never matches `Xfce_ahs`). Without one, candidates must carry the parsed variant as a token (`live-server` never
 gets `desktop`, `dvd` never gets `netinst`). When nothing matches, the row reads
 "no matching release at source", not "up to date".
 - `variantPreference`: fedoraReleases only, when the disk ISO has no parseable variant
@@ -48,8 +54,14 @@ with `rc`/`beta`/`alpha`/`test` in the version are never selected.
 
 ## Supported distros (v1)
 
-Ubuntu (newest release + LTS alternative), Debian, Fedora, Arch Linux, Tails, Alpine, Kali, Linux Mint — every
-source verified live 2026-12-03 (see `findings.md`). Windows ISOs parse (name/version/
+- Ubuntu, Kubuntu, Xubuntu, Lubuntu — newest release + LTS alternative; Ubuntu amd64
+  from releases.ubuntu.com, everything else from `cdimage.ubuntu.com/<flavour>/releases/<ver>/release/`
+- Debian (netinst, DVD-1), Fedora, Arch Linux, Tails, Alpine, Kali, Linux Mint
+- MX Linux — SourceForge RSS `/Final` (Xfce, Xfce AHS, KDE, Fluxbox editions)
+- Omarchy — x86 ISO linked from omarchy.org (`iso.omarchy.org`, a bucket without a
+  listing); aarch64 Omarchy ISOs are excluded (`notMatch`) until their naming is handled
+
+Every source verified live 2026-12-03 (see `findings.md`). Windows ISOs parse (name/version/
 arch) but have no update source: Microsoft has no direct official ISO download.
 
 ## Running

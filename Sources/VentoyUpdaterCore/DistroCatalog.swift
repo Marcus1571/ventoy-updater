@@ -6,6 +6,7 @@ public struct CheckRule: Decodable, Hashable {
         case listing          // HTML directory listing, optionally two-stage (version dirs)
         case fedoraReleases   // https://getfedora.org/releases.json
         case tailsLatest      // https://tails.net/install/v2/Tails/amd64/stable/latest.json
+        case sourceforgeRss   // https://sourceforge.net/projects/<p>/rss?path=/<dir>
     }
 
     public let kind: Kind

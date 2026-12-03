@@ -16,7 +16,11 @@ public struct ParsedISO: Identifiable, Hashable {
     public var displayName: String {
         if osName.isEmpty { return rawName }
         if variant.isEmpty { return osName }
-        return "\(osName) \(variant == "dvd" ? "DVD" : variant.capitalized)"
+        // "xfce_ahs" → "Xfce AHS", "live-server" → "Live-Server", "dvd" → "DVD"
+        let words = variant.split(separator: "_").map { w in
+            ["dvd", "ahs", "kde"].contains(w) ? w.uppercased() : w.capitalized
+        }
+        return "\(osName) \(words.joined(separator: " "))"
     }
 }
 

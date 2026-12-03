@@ -67,6 +67,23 @@ Stick: 494 GB, MBR Ventoy install, exFAT data partition `Ventoy` (fskit driver),
   26.04.1 LTS alternative. releases.ubuntu.com has no 27.04/ (404); cdimage has
   `27.04/release/` but empty → the stage-1 walk falls back to 26.10. Beta ISOs in
   26.10/ (`ubuntu-26.10-beta-…`) are rejected by the isoPattern.
+- **Ubuntu flavours (0.2.3)** — operator pointed to lubuntu.me / xubuntu.org /
+  kubuntu.org; their ISOs live at `cdimage.ubuntu.com/<flavour>/releases/<ver>/release/`.
+  Verified live: kubuntu/xubuntu/lubuntu 26.04 desktop amd64 → 26.10, LTS 26.04.1.
+  Xubuntu also ships `minimal` and riscv64 (riscv64 not parsed as an arch yet).
+- **MX Linux (0.2.3)** — mxlinux.org/download-links answers 403 to automated fetches.
+  Plain mirror listings probed (kernel.org, rwth-aachen, princeton, dogado, leaseweb,
+  umu, clarkson, berkeley, koddos, fau): 404; evowise and funet answer 200 with
+  generic pages, no listing. SourceForge's files page only exposes
+  `…/stats/timeline` links. Verdict: SourceForge RSS (`rss?path=/Final`, 25 items,
+  current release only, size in `filesize`, md5 only). The `/download` link 302s to a
+  mirror; with the app's own URLSession the first bytes are the ISO's MBR (`55aa`),
+  not an HTML interstitial. Verified: MX-25.2_Xfce_ahs_x64 → MX-25.3_Xfce_ahs_x64.
+- **Omarchy (0.2.3)** — `iso.omarchy.org` is a Cloudflare R2 bucket (no listing); the
+  omarchy.org page links `omarchy-<ver>-x86.iso` and `-aarch64.iso` directly (4.5.0,
+  6,540,910,592 bytes by HEAD). Older files are `omarchy-<ver>.iso` (no arch, x86).
+  The generic parser maps `x86` to i386, so aarch64 omarchy files are excluded rather
+  than risk an x86 offer. Verified: omarchy-4.0.0 → omarchy-4.5.0-x86.
 - **Download buttons disabled** — confirmed via the accessibility tree
   (`enabled: false` while idle); RowView didn't observe the model. Fixed, re-checked
   `enabled: true` and by screenshot.

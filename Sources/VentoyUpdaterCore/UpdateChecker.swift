@@ -6,6 +6,7 @@ import Foundation
 /// - `listing`: HTML directory listing; optional two-stage walk through version dirs.
 /// - `fedoraReleases`: Fedora's releases.json (arch/variant/sha256/size per entry).
 /// - `tailsLatest`: Tails' latest.json (version, iso url, size, sha256).
+/// - `sourceforgeRss`: a SourceForge project RSS feed (MX Linux), verified 2026-12-03.
 public enum UpdateChecker {
     static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
@@ -39,6 +40,8 @@ public enum UpdateChecker {
             return try await checkFedora(parsed, check)
         case .tailsLatest:
             return try await checkTails(parsed, check)
+        case .sourceforgeRss:
+            return try await checkSourceForge(parsed, rule, check)
         }
     }
 
@@ -111,31 +114,63 @@ public enum UpdateChecker {
         } catch CheckError.httpStatus(404) where !stageVersion.isEmpty {
             return nil   // version dir without this sub-path; try the next one
         }
-        let hrefs = hrefs(in: text).filter { !$0.hasPrefix("?") && !$0.hasPrefix("/") && !$0.hasSuffix("/") }
-        var candidates = hrefs.filter { Regex.isMatch($0, check.isoPattern) }
+        // Relative file hrefs and absolute http(s) links (omarchy.org links its ISO host).
+        let entries = hrefs(in: text)
+            .filter { !$0.hasPrefix("?") && !$0.hasPrefix("/") && !$0.hasSuffix("/") }
+            .compactMap { href -> Entry? in
+                guard let url = URL(string: href.hasPrefix("http") ? href : join(base, href)) else { return nil }
+                return Entry(name: url.lastPathComponent, url: url, size: nil)
+            }
+        return try await pick(entries, parsed, rule, check, source: base, stageVersion: stageVersion)
+    }
+
+    /// One downloadable file offered by a source.
+    struct Entry { let name: String; let url: URL; let size: Int64? }
+
+    /// Shared by listing and sourceforgeRss: filter by isoPattern (on the file name),
+    /// arch and variant, then take the highest version.
+    static func pick(_ entries: [Entry], _ parsed: ParsedISO, _ rule: DistroRule, _ check: CheckRule,
+                     source: String, stageVersion: String) async throws -> UpdateCandidate? {
+        var candidates = entries.filter { Regex.isMatch($0.name, check.isoPattern) }
         if check.archFilter {
-            candidates = candidates.filter { hrefMatchesArch($0, parsed.arch) }
+            candidates = candidates.filter { hrefMatchesArch($0.name, parsed.arch) }
         }
         // Same variant only: never offer a desktop ISO as the update for a
         // live-server one, or netinst for DVD-1 (Replace would swap the image type).
         if !parsed.variant.isEmpty {
-            candidates = candidates.filter { hrefMatchesVariant($0, parsed.variant) }
+            candidates = candidates.filter { variantMatches($0.name, parsed.variant, rule: rule) }
         }
-        candidates = candidates.filter { !isPrerelease(version(of: $0, rule: rule)) }
-        guard let bestHref = candidates.max(by: {
-            VersionCompare.compare(version(of: $0, rule: rule), version(of: $1, rule: rule)) == .orderedAscending
+        candidates = candidates.filter { !isPrerelease(version(of: $0.name, rule: rule)) }
+        guard let best = candidates.max(by: {
+            VersionCompare.compare(version(of: $0.name, rule: rule), version(of: $1.name, rule: rule)) == .orderedAscending
         }) else {
-            Log.info("No ISO candidate at \(base) (candidates before filters: \(hrefs.count))")
+            Log.info("No ISO candidate at \(source) (entries before filters: \(entries.count))")
             return nil
         }
-        let version = version(of: bestHref, rule: rule, fallback: stageVersion)
+        let version = version(of: best.name, rule: rule, fallback: stageVersion)
         guard !version.isEmpty else { return nil }
-        let url = URL(string: bestHref.hasPrefix("http") ? bestHref : join(base, bestHref))!
-        let fileName = bestHref.split(separator: "/").last.map(String.init) ?? bestHref
-        let size = try? await contentLength(of: url)
-        Log.info("Latest for \(rule.id): \(fileName) v\(version)")
-        return UpdateCandidate(version: version, url: url, fileName: fileName,
+        var size = best.size
+        if size == nil { size = try? await contentLength(of: best.url) }
+        Log.info("Latest for \(rule.id): \(best.name) v\(version)")
+        return UpdateCandidate(version: version, url: best.url, fileName: best.name,
                                sizeBytes: size, sha256: nil)
+    }
+
+    // MARK: - sourceforgeRss
+
+    /// SourceForge project RSS (`…/rss?path=/Final`): every file as
+    /// `<media:content url="…/<file>/download" filesize="N">`, newest release first.
+    static func checkSourceForge(_ parsed: ParsedISO, _ rule: DistroRule, _ check: CheckRule) async throws -> UpdateCandidate? {
+        let text = try await fetchText(URL(string: check.url)!)
+        let re = try NSRegularExpression(pattern: #"<media:content[^>]*\surl="([^"]+)/download"[^>]*\sfilesize="([0-9]+)""#)
+        let ns = text as NSString
+        let entries = re.matches(in: text, range: NSRange(location: 0, length: ns.length)).compactMap { m -> Entry? in
+            let fileURL = ns.substring(with: m.range(at: 1))
+            guard let url = URL(string: fileURL + "/download") else { return nil }
+            return Entry(name: (fileURL as NSString).lastPathComponent, url: url,
+                         size: Int64(ns.substring(with: m.range(at: 2))))
+        }
+        return try await pick(entries, parsed, rule, check, source: check.url, stageVersion: "")
     }
 
     // MARK: - fedoraReleases
@@ -236,8 +271,17 @@ public enum UpdateChecker {
     static func hrefMatchesArch(_ href: String, _ arch: String) -> Bool {
         guard let tokens = archFilterTokens[arch] else { return true }
         return tokens.contains { token in
-            Regex.isMatch(href, "-\(token)-|-\(token)\\.iso$")
+            Regex.isMatch(href, "(?<![A-Za-z0-9])\(token)(?![A-Za-z0-9])")
         }
+    }
+
+    /// With a rule variantPattern the candidate's own variant must be *equal* (MX `xfce`
+    /// must not match `Xfce_ahs`); otherwise the variant must appear as a token.
+    static func variantMatches(_ name: String, _ variant: String, rule: DistroRule) -> Bool {
+        if let pattern = rule.variantPattern {
+            return Regex.firstGroup(name, pattern)?.lowercased() == variant
+        }
+        return hrefMatchesVariant(name, variant)
     }
 
     static func hrefMatchesVariant(_ href: String, _ variant: String) -> Bool {
