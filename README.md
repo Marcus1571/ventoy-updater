@@ -9,7 +9,8 @@ new one in place) or keep both.
 
 It ships with verified update rules for Ubuntu and its Kubuntu, Xubuntu and Lubuntu
 flavours (newest release, with the LTS offered alongside), Debian, Fedora, Arch Linux,
-Tails, Alpine, Kali, Linux Mint, MX Linux and Omarchy ([full list](KB.md#supported-distros-v1)). Anything it can't recognize is still listed; its
+Tails, Alpine, Kali, Linux Mint, MX Linux and Omarchy ([full list](KB.md#supported-distros-v1)),
+plus Windows 10 and 11 straight from Microsoft's own download service ([how](KB.md#windows-microsoftiso-microsoftisoswift)). Anything it can't recognize is still listed; its
 parsing engine and every rule live in one editable catalog — [KB.md](KB.md) documents
 the schema, [STATUS.md](STATUS.md) where development stands.
 

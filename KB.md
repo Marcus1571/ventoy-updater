@@ -61,8 +61,30 @@ with `rc`/`beta`/`alpha`/`test` in the version are never selected.
 - Omarchy — x86 ISO linked from omarchy.org (`iso.omarchy.org`, a bucket without a
   listing); aarch64 Omarchy ISOs are excluded (`notMatch`) until their naming is handled
 
-Every source verified live 2026-12-03 (see `findings.md`). Windows ISOs parse (name/version/
-arch) but have no update source: Microsoft has no direct official ISO download.
+- Windows 11 (x64; arm64 via the `windows11arm64` page) and Windows 10 — `microsoftIso`,
+  see below. Older Windows names (7/8) parse only (`check: null`).
+
+Every source verified live 2026-12-03 (see `findings.md`).
+
+## Windows (`microsoftIso`, `MicrosoftISO.swift`)
+
+- **Check** = one GET of the public page (`software-download/windows11`, `windows10ISO`)
+  with a Safari User-Agent: version from "Version 26H2" (highest on the page), product
+  edition id from the first `<option value="…">`. The guarded API is not touched.
+- **Download** = `MicrosoftISO.link(for:)` at download time, the flow Fido/Rufus use:
+  fresh session GUID → `vlscppe.microsoft.com/tags?org_id=y6jn8c31` → `ov-df.microsoft.com/mdt.js`
+  (extract `w`, `rticks`) → reply to `ov-df.microsoft.com/?…&w=&mdt=<epoch ms>&rticks=` →
+  `getskuinformationbyproductedition` (profile `606624d44113`) → SKU whose `Language`
+  matches the file name's language token (`EnglishInternational` = "English (United
+  Kingdom)") → `GetProductDownloadLinksBySku` with a windows11 Referer → the option whose
+  `DownloadType` is 1 (x64) or 2 (arm64). The signed link lasts ~24 h; size comes from HEAD.
+- The file is saved as `Win11_<ver>_<Language>_x64.iso` (Microsoft's historical naming),
+  not the link's `Windows11_Client_x64_en-us_<build>.iso`, so the next scan parses it.
+- Without the ov-df step the link request fails with `ErrorSettings.SentinelReject`;
+  repeated rejects can block an IP for ~24 h, which is why checks never run the handshake.
+  A reject surfaces as `MicrosoftError.rejected` with the session id.
+- Same version, newer Microsoft re-spin (`_v2`) is not detected: the page only names the
+  feature version.
 
 ## Running
 

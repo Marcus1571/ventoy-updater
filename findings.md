@@ -89,6 +89,15 @@ Stick: 494 GB, MBR Ventoy install, exFAT data partition `Ventoy` (fskit driver),
   grey rounded tile and shrunk ("icon jail", checked via `NSWorkspace.icon(forFile:)`);
   drawing our own rounded-square plate on the icon grid fixed it. The logo belongs to
   the Ventoy project (GPL-3 repo); it is fetched at build time, not stored here.
+- **Windows (0.2.5)** — microsoft.com/software-download pages answer a Safari UA:
+  windows11 → "Version 26H2", edition 3813; windows10ISO → "Version 22H2", edition
+  2618. SKU list for 3813: 38 languages, "English" = 27160. First link request (tags
+  only) → `ErrorSettings.SentinelReject`. Fido.ps1 (pbatard, commit of 2026-11-03)
+  adds the ov-df step (mdt.js → w + rticks → reply); with it the link request succeeds:
+  `Windows11_Client_x64_en-us_26300_9457.iso`, expiry +24 h. Re-verified through the
+  app's own code: partial download of Win11 26H2 English x64 onto the stick, ISO 9660
+  `CD001` at 0x8001, then cancelled and the temp file removed. Verdicts: Win11 25H2 →
+  26H2 offered; Win10 22H2 up to date.
 - **Download buttons disabled** — confirmed via the accessibility tree
   (`enabled: false` while idle); RowView didn't observe the model. Fixed, re-checked
   `enabled: true` and by screenshot.

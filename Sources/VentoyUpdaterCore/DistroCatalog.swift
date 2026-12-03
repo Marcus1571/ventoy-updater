@@ -7,6 +7,7 @@ public struct CheckRule: Decodable, Hashable {
         case fedoraReleases   // https://getfedora.org/releases.json
         case tailsLatest      // https://tails.net/install/v2/Tails/amd64/stable/latest.json
         case sourceforgeRss   // https://sourceforge.net/projects/<p>/rss?path=/<dir>
+        case microsoftIso     // https://www.microsoft.com/en-us/software-download/windows11
     }
 
     public let kind: Kind

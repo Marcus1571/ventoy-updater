@@ -31,6 +31,9 @@ public struct UpdateCandidate: Hashable {
     public let fileName: String
     public let sizeBytes: Int64?   // nil when the source does not publish a size
     public let sha256: String?     // nil when the source does not publish a hash
+    /// Windows: the signed link is fetched only at download time (see MicrosoftISO);
+    /// `url` is then the public download page.
+    var microsoft: MicrosoftISORequest? = nil
 }
 
 /// State of one row after an update check.

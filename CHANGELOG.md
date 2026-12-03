@@ -1,5 +1,23 @@
 # CHANGELOG
 
+## 0.2.5 — 2026-12-03
+
+Behavior change: Windows 10 and 11 ISOs are checked and downloaded from Microsoft.
+
+- `Sources/VentoyUpdaterCore/MicrosoftISO.swift` — new: `check` reads the public
+  download page (version + edition id, one GET); `link(for:)` runs the Fido-style
+  handshake (vlscppe tags, ov-df mdt.js + reply), picks the language SKU from the file
+  name, returns the signed ~24 h link. `MicrosoftError` explains a Sentinel reject.
+- `Sources/VentoyUpdaterCore/Models.swift` — `UpdateCandidate.microsoft` (internal):
+  defers the guarded link request to download time.
+- `Sources/VentoyUpdaterCore/Downloader.swift` — resolves that link (and its size via
+  HEAD) before the free-space check and the transfer.
+- `Sources/VentoyUpdaterCore/DistroCatalog.swift`, `UpdateChecker.swift` — new kind
+  `microsoftIso`.
+- `Sources/VentoyUpdaterCore/Resources/Catalog.json` — `windows11` (x64 page; arm64 page
+  via `archUrls`) and `windows10` rules ahead of the parse-only `windows` fallback.
+- `README.md`, `KB.md`, `AGENTS.md` — Windows documented.
+
 ## 0.2.4 — 2026-12-03
 
 Behavior change: the app has an icon.

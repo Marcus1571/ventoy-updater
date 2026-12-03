@@ -7,6 +7,7 @@ import Foundation
 /// - `fedoraReleases`: Fedora's releases.json (arch/variant/sha256/size per entry).
 /// - `tailsLatest`: Tails' latest.json (version, iso url, size, sha256).
 /// - `sourceforgeRss`: a SourceForge project RSS feed (MX Linux), verified 2026-12-03.
+/// - `microsoftIso`: Windows download page + connector API (MicrosoftISO.swift).
 public enum UpdateChecker {
     static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
@@ -42,6 +43,8 @@ public enum UpdateChecker {
             return try await checkTails(parsed, check)
         case .sourceforgeRss:
             return try await checkSourceForge(parsed, rule, check)
+        case .microsoftIso:
+            return try await MicrosoftISO.check(parsed, check)
         }
     }
 

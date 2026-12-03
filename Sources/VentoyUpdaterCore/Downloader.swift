@@ -17,7 +17,14 @@ public enum Downloader {
     /// Downloads into a hidden temp folder on the volume; returns the .part temp URL.
     public static func download(candidate: UpdateCandidate, volume: VentoyVolume,
                                 progress: @escaping Progress) async throws -> URL {
-        if let size = candidate.sizeBytes, size + margin > volume.freeBytes {
+        // Windows: the signed link exists only now (fetched at download time, ~24 h valid).
+        var url = candidate.url
+        var expectedSize = candidate.sizeBytes
+        if let request = candidate.microsoft {
+            url = try await MicrosoftISO.link(for: request)
+            expectedSize = try? await UpdateChecker.contentLength(of: url)
+        }
+        if let size = expectedSize, size + margin > volume.freeBytes {
             throw DownloadError.insufficientSpace(free: volume.freeBytes, needed: size + margin)
         }
         // The new release is already on the stick (e.g. an earlier Keep both): don't fetch GBs to fail at the end.
@@ -34,11 +41,11 @@ public enum Downloader {
               let handle = try? FileHandle(forWritingTo: tempFile) else {
             throw DownloadError.cannotCreateTemp(tempFile.path)
         }
-        Log.info("Download start: \(candidate.url) → \(tempFile.path)")
+        Log.info("Download start: \(url) → \(tempFile.path)")
 
-        let sink = ChunkSink(handle: handle, expected: candidate.sizeBytes, progress: progress)
+        let sink = ChunkSink(handle: handle, expected: expectedSize, progress: progress)
         do {
-            try await sink.run(session: session, url: candidate.url)
+            try await sink.run(session: session, url: url)
         } catch {
             try? handle.close()
             try? FileManager.default.removeItem(at: tempFile)

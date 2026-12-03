@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v0.2.4 — first working build, tested on a real stick)
+## Now (v0.2.5 — first working build, tested on a real stick)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -11,7 +11,9 @@ Verified on the stick:
 - Discovery, free space, ISO listing (AppleDouble `._*` skipped).
 - Live checks: Ubuntu amd64 + arm64 live-server/desktop → 26.10, with 26.04.1 LTS
   offered below (since 0.2.2); Kubuntu/Xubuntu/Lubuntu → 26.10 + 26.04.1 LTS,
-  MX 25.2 Xfce AHS → 25.3 Xfce AHS, Omarchy 4.0.0 → 4.5.0 (since 0.2.3); Debian DVD-1
+  MX 25.2 Xfce AHS → 25.3 Xfce AHS, Omarchy 4.0.0 → 4.5.0 (since 0.2.3);
+  Windows 11 25H2 → 26H2, Windows 10 22H2 up to date (since 0.2.5; link handshake and
+  first bytes verified, full Windows download not run); Debian DVD-1
   (amd64, arm64) and netinst → 13.8.0 same variant; Tails → 7.18; Mint up to date.
 - Downloads onto the stick, Keep both: Debian netinst 13.8.0 (size-verified) and
   Tails 7.18 (sha256-verified). Both new ISOs are now on the stick next to the old ones.

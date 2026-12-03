@@ -67,7 +67,7 @@ seen and fixed and whether a clean build has been achieved yet.
   `KB.md` in the same change.
 - Every rule in `Catalog.json` carries a comment-equivalent: the endpoint must have been
   verified live. Keep that claim in `findings.md` when you re-verify.
-- Parse-only rules (e.g. Windows, no official ISO download) have `"check": null` and the
+- Parse-only rules (e.g. Windows 7/8, no official ISO download) have `"check": null` and the
   GUI shows "no update source" — that is a designed state, not a bug.
 - Destructive action surface: `Downloader.replace` deletes the old ISO only *after* the
   new file is downloaded and verified on the volume. Do not weaken that ordering.
