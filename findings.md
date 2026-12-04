@@ -1,5 +1,28 @@
 # findings
 
+## 2026-12-04 — githubReleases kind: TryOmarchy (Mac) and (Windows) now check
+
+The TryOmarchy files are published on GitHub as `releases/latest/download/…` —
+a moving URL with no version in the name (which is why the Mac *installer* was
+checkable but these weren't: its link carries the version). But the GitHub API
+publishes everything needed: `tag_name` (v0.16.0 for try-omarchy-windows),
+asset `size`, and the asset's `digest` ("sha256:…").
+
+New source kind `githubReleases` (sixth kind, documented in KB): url =
+`api.github.com/repos/<o>/<r>/releases/latest`, candidate = the asset matching
+isoPattern, version from the tag, size + sha256 from the asset. For version-less
+files the comparison is exact: the stick's file is hashed (1 MiB chunks,
+CryptoKit) and compared with the published digest — same → up to date,
+different → update available. Without a digest, the published size stands in;
+with neither, the check refuses to guess.
+
+Verified live: both stick files hash to exactly the current releases'
+digests — `TryOmarchy (Mac)` and `TryOmarchy (Windows)` report "up to date"
+(the exe is v0.16.0, published 2026-12-03). A modified file would flip to
+"update: v0.16.0 · 11,6 MB" immediately. Repos: `omacom/try-omarchy` (.dmg),
+`omacom/try-omarchy-windows` (.exe). Unauthenticated API: 60 req/hour per IP,
+two per check — fine for personal use.
+
 ## 2026-12-04 — plain files: tagged, parsed, and — where the source really ships them — checked
 
 Follow-up to the plain-file listing: the "file" marker is now a teal tag in the

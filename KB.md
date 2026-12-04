@@ -21,7 +21,11 @@ order the array most-specific first), `notMatch` (optional exclusions),
 `check` (null = parse-only, GUI shows "no update source").
 
 `check` fields:
-- `kind`: `listing` | `fedoraReleases` | `tailsLatest` | `sourceforgeRss` | `microsoftIso` ([Windows](#windows-microsoftiso-microsoftisoswift))
+- `kind`: `listing` | `fedoraReleases` | `tailsLatest` | `sourceforgeRss` | `microsoftIso` ([Windows](#windows-microsoftiso-microsoftisoswift)) | `githubReleases`
+  (`githubReleases`: GitHub's `api.github.com/repos/<o>/<r>/releases/latest` —
+  version from `tag_name` with a leading "v" stripped, asset matched by
+  `isoPattern`, size and `digest` ("sha256:…") from the asset. Unauthenticated,
+  60 requests/hour per IP.)
   (`sourceforgeRss`: a SourceForge project feed, `…/rss?path=/<dir>`; each file comes
   from `<media:content url="…/<file>/download" filesize="N">`, so size is known up front
   and the `/download` link redirects to a mirror)
@@ -65,8 +69,11 @@ with `rc`/`beta`/`alpha`/`test` in the version are never selected.
 - Qubes OS — kernel.org's mirror, flat listing of every release ISO
 - Zorin OS — kernel.org's mirror `zorinos-isos/<major>/` (two-stage); Core / Lite / Education variants
 - BookwormPup (Puppy Linux) — ibiblio listing, two-stage version dirs
-- Omarchy — x86 and aarch64 ISOs, both linked from omarchy.org (`iso.omarchy.org`,
-  a bucket without a listing)
+- Omarchy — x86 and aarch64 ISOs plus the Mac installer `.dmg`, all linked from
+  omarchy.org (`iso.omarchy.org` / `mac.omarchy.org`)
+- TryOmarchy for Mac (`.dmg`) and Windows (`.exe`) — GitHub releases
+  (`omacom/try-omarchy`, `omacom/try-omarchy-windows`); version-less files, so
+  the stick's file is hashed and compared with the release's published sha256
 
 - Windows 11 (x64; arm64 via the `windows11arm64` page) and Windows 10 — `microsoftIso`,
   see below. Older Windows names (7/8) parse only (`check: null`).

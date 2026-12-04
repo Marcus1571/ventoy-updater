@@ -53,6 +53,11 @@ func isPlain(_ iso: ParsedISO) -> Bool {
     iso.osName.isEmpty && iso.rawName == iso.fileName
 }
 
+/// " v7.10" or "" — version-less rows (GitHub-latest files) print clean.
+func versionLabel(_ iso: ParsedISO) -> String {
+    iso.version.isEmpty ? "" : " v\(iso.version)"
+}
+
 func humanSize(_ bytes: Int64) -> String {
     ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
 }
@@ -92,18 +97,18 @@ case "check":
                 continue
             }
             guard rule.check != nil else {
-                print("[\(i)] \(iso.displayName) v\(iso.version): no update source yet")
+                print("[\(i)] \(iso.displayName)\(versionLabel(iso)): no update source yet")
                 continue
             }
             do {
                 switch try await UpdateChecker.state(for: iso, rule: rule) {
                 case .updateAvailable(let newest, let lts):
-                    print("[\(i)] \(iso.displayName) v\(iso.version) → UPDATE AVAILABLE: v\(newest.version) (\(newest.fileName))")
+                    print("[\(i)] \(iso.displayName)\(versionLabel(iso)) → UPDATE AVAILABLE: v\(newest.version) (\(newest.fileName))")
                     if let lts { print("      or LTS: v\(lts.version) (\(lts.fileName)) — download \(i) --lts") }
                 case .upToDate:
-                    print("[\(i)] \(iso.displayName) v\(iso.version): up to date")
+                    print("[\(i)] \(iso.displayName)\(versionLabel(iso)): up to date")
                 default:
-                    print("[\(i)] \(iso.displayName) v\(iso.version): no matching release at source")
+                    print("[\(i)] \(iso.displayName)\(versionLabel(iso)): no matching release at source")
                 }
             } catch {
                 print("[\(i)] \(iso.displayName): check failed — \(error.localizedDescription)")
@@ -137,7 +142,7 @@ case "download":
     Task {
         do {
             guard case .updateAvailable(let newest, let lts) = try await UpdateChecker.state(for: iso, rule: rule) else {
-                print("\(iso.displayName) v\(iso.version): no newer release")
+                print("\(iso.displayName)\(versionLabel(iso)): no newer release")
                 sem.signal()
                 return
             }

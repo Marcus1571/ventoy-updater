@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v1.3.0 — files parsed + tagged; Tails .img and Omarchy Mac installer checked)
+## Now (v1.4.0 — TryOmarchy files check via GitHub releases digest comparison)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -26,6 +26,10 @@ BookwormPup (plus Omarchy aarch64). 1.2.0 lists the stick's non-ISO files
 control via the new rule field `plainFileExts`: Tails' `.img` (latest.json has an
 img path) and Omarchy's Mac installer `.dmg` (versioned link on omarchy.org).
 TryOmarchy.exe (no version to compare) and the PDF (no source) stay plain.
+1.4.0 brings even the version-less files under the update control with a sixth
+source kind, `githubReleases`: version from the release tag, and the stick's
+file hashed against the release's published sha256 — TryOmarchy (Mac) and
+(Windows) now check (both currently byte-identical to the latest releases).
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
 - `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh

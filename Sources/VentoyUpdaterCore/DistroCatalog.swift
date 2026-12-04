@@ -8,6 +8,7 @@ public struct CheckRule: Decodable, Hashable {
         case tailsLatest      // https://tails.net/install/v2/Tails/amd64/stable/latest.json
         case sourceforgeRss   // https://sourceforge.net/projects/<p>/rss?path=/<dir>
         case microsoftIso     // https://www.microsoft.com/en-us/software-download/windows11
+        case githubReleases   // https://api.github.com/repos/<o>/<r>/releases/latest
     }
 
     public let kind: Kind

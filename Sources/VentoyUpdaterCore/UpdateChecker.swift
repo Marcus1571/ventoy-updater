@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 /// Checks a parsed ISO against its catalog rule for a newer release.
 ///
@@ -48,12 +49,32 @@ public enum UpdateChecker {
             return try await checkSourceForge(parsed, rule, check)
         case .microsoftIso:
             return try await MicrosoftISO.check(parsed, check)
+        case .githubReleases:
+            return try await checkGitHub(parsed, check)
         }
     }
 
     /// The full check for one ISO, shared by the app and the CLI. `rule.check` must be set.
     public static func state(for parsed: ParsedISO, rule: DistroRule) async throws -> UpdateState {
         guard let newest = try await latest(for: parsed, rule: rule) else { return .noMatchingRelease }
+        // Version-less files (GitHub "latest" artifacts like TryOmarchy.exe): the
+        // file name carries no version, so the published digest decides — the
+        // stick's file is hashed and compared with the release's sha256. Without
+        // a digest, the published size stands in; with neither, refuse to guess.
+        if parsed.version.isEmpty {
+            if let sha = newest.sha256, !sha.isEmpty {
+                let disk = try? diskSHA256(of: parsed.fileURL)
+                return disk == sha.lowercased()
+                    ? .upToDate
+                    : .updateAvailable(newest, lts: nil)
+            }
+            if let size = newest.sizeBytes {
+                return size == parsed.sizeBytes
+                    ? .upToDate
+                    : .updateAvailable(newest, lts: nil)
+            }
+            return .noMatchingRelease
+        }
         guard VersionCompare.isNewer(newest.version, parsed.version) else { return .upToDate }
         // An LTS-track failure must not hide the main offer.
         var lts: UpdateCandidate?
@@ -131,7 +152,7 @@ public enum UpdateChecker {
     }
 
     /// One downloadable file offered by a source.
-    struct Entry { let name: String; let url: URL; let size: Int64? }
+    struct Entry { let name: String; let url: URL; let size: Int64?; var sha256: String? = nil }
 
     /// Shared by listing and sourceforgeRss: filter by isoPattern (on the file name),
     /// arch and variant, then take the highest version.
@@ -240,6 +261,39 @@ public enum UpdateChecker {
         return nil
     }
 
+    // MARK: - githubReleases
+
+    /// GitHub's `releases/latest` API: `tag_name` carries the version (leading
+    /// "v" stripped), each asset has `name`, `size` and a `digest` ("sha256:…").
+    /// Unauthenticated, 60 requests/hour per IP — two calls per check is fine.
+    static func checkGitHub(_ parsed: ParsedISO, _ check: CheckRule) async throws -> UpdateCandidate? {
+        let data = try await fetchData(URL(string: check.url)!)
+        guard let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let tag = root["tag_name"] as? String,
+              let assets = root["assets"] as? [[String: Any]] else {
+            throw CheckError.badJSON(check.url)
+        }
+        let version = tag.hasPrefix("v") || tag.hasPrefix("V") ? String(tag.dropFirst()) : tag
+        if isPrerelease(version) { return nil }
+        let entries: [Entry] = assets.compactMap { asset in
+            guard let name = asset["name"] as? String,
+                  Regex.isMatch(name, check.isoPattern),
+                  let urlString = asset["browser_download_url"] as? String else { return nil }
+            let size = (asset["size"] as? NSNumber)?.int64Value
+            let digest = (asset["digest"] as? String)?.hasPrefix("sha256:") == true
+                ? String((asset["digest"] as! String).dropFirst("sha256:".count))
+                : nil
+            return Entry(name: name, url: URL(string: urlString)!, size: size, sha256: digest)
+        }
+        guard let best = entries.first else {
+            Log.info("No GitHub asset at \(check.url) matches the pattern")
+            return nil
+        }
+        Log.info("Latest for \(check.url): \(best.name) v\(version)")
+        return UpdateCandidate(version: version, url: best.url, fileName: best.name,
+                               sizeBytes: best.size, sha256: best.sha256)
+    }
+
     // MARK: - helpers
 
     static func fetchText(_ url: URL) async throws -> String {
@@ -265,6 +319,18 @@ public enum UpdateChecker {
         guard let http = response as? HTTPURLResponse,
               let length = http.value(forHTTPHeaderField: "Content-Length") else { return nil }
         return Int64(length)
+    }
+
+    /// SHA256 of a local file, streamed in 1 MiB chunks (GitHub release assets
+    /// publish their digest, so a version-less file can be compared exactly).
+    static func diskSHA256(of url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     static func hrefs(in text: String) -> [String] {

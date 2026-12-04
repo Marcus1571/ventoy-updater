@@ -142,6 +142,30 @@
     }
   },
   {
+    "id": "try-omarchy-mac",
+    "name": "TryOmarchy (Mac)",
+    "match": ["tryomarchy.dmg"],
+    "plainFileExts": ["dmg"],
+    "check": {
+      "kind": "githubReleases",
+      "url": "https://api.github.com/repos/omacom/try-omarchy/releases/latest",
+      "isoPattern": "^TryOmarchy\\.dmg$",
+      "archFilter": false
+    }
+  },
+  {
+    "id": "try-omarchy-windows",
+    "name": "TryOmarchy (Windows)",
+    "match": ["tryomarchy.exe"],
+    "plainFileExts": ["exe"],
+    "check": {
+      "kind": "githubReleases",
+      "url": "https://api.github.com/repos/omacom/try-omarchy-windows/releases/latest",
+      "isoPattern": "^TryOmarchy\\.exe$",
+      "archFilter": false
+    }
+  },
+  {
     "id": "omarchy",
     "name": "Omarchy",
     "match": ["omarchy"],

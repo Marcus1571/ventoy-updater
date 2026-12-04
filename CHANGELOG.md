@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 1.4.0 — 2026-12-04
+
+Behavior change: the two TryOmarchy files join the update control via a new
+GitHub-releases source kind.
+
+- `Sources/VentoyUpdaterCore/DistroCatalog.swift` — new check kind
+  `githubReleases` (the sixth; documented in KB).
+- `Sources/VentoyUpdaterCore/UpdateChecker.swift` — `checkGitHub` reads
+  `releases/latest` (version from `tag_name`, asset by `isoPattern`, size and
+  `digest` from the asset). For version-less files, `state()` compares exactly:
+  the stick's file is hashed with CryptoKit (1 MiB chunks) against the
+  published sha256 — same digest → up to date, different → update available;
+  without a digest the published size stands in; with neither, refuse to guess.
+- `Sources/VentoyUpdaterCore/Resources/Catalog.json` — new rules
+  `try-omarchy-mac` (`omacom/try-omarchy`, `.dmg`) and `try-omarchy-windows`
+  (`omacom/try-omarchy-windows`, `.exe`), `plainFileExts` opted in; placed
+  before the generic omarchy rule so its "omarchy" substring match can't claim
+  them.
+- `Sources/ventoy-updater-cli/main.swift` — version-less rows print without a
+  dangling "v" (new `versionLabel` helper).
+- `findings.md`, `KB.md` — kind + rules documented; verified live (both stick
+  files match the current releases' digests — the exe is v0.16.0).
+
 ## 1.3.0 — 2026-12-04
 
 Behavior changes: the "file" marker moves into the row's tag group, files are
