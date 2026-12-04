@@ -70,7 +70,7 @@ private extension AppModel {
 extension UpdateState {
     var isUncheckedLike: Bool {
         switch self {
-        case .unchecked, .unknown, .noUpdateSource: return true
+        case .unchecked, .unknown, .noUpdateSource, .plainFile: return true
         default: return false
         }
     }
@@ -146,6 +146,8 @@ struct RowView: View {
             Text("no update source").font(.caption).foregroundStyle(.secondary)
         case .unknown:
             Text("unrecognized").font(.caption).foregroundStyle(.secondary)
+        case .plainFile:
+            Text("file").font(.caption).foregroundStyle(.secondary)
         case .checkFailed(let message):
             Text("check failed: \(message)").font(.caption).foregroundStyle(.red)
         }

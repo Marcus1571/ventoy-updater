@@ -13,6 +13,28 @@ public struct ParsedISO: Identifiable, Hashable {
     public let variant: String     // desktop / server / netinst / live / installer / "" when unknown
     public let rawName: String     // stem of the file, for the "unknown" fallback
 
+    public init(id: String, fileName: String, fileURL: URL, sizeBytes: Int64,
+                osName: String, distroID: String, version: String,
+                arch: String, variant: String, rawName: String) {
+        self.id = id
+        self.fileName = fileName
+        self.fileURL = fileURL
+        self.sizeBytes = sizeBytes
+        self.osName = osName
+        self.distroID = distroID
+        self.version = version
+        self.arch = arch
+        self.variant = variant
+        self.rawName = rawName
+    }
+
+    /// A plain (non-ISO) file row: the raw name is the display, nothing parsed.
+    public static func plainFile(url: URL, sizeBytes: Int64) -> ParsedISO {
+        ParsedISO(id: url.path, fileName: url.lastPathComponent, fileURL: url,
+                  sizeBytes: sizeBytes, osName: "", distroID: "", version: "",
+                  arch: "", variant: "", rawName: url.lastPathComponent)
+    }
+
     public var displayName: String {
         if osName.isEmpty { return rawName }
         if variant.isEmpty { return osName }
@@ -47,6 +69,7 @@ public enum UpdateState: Hashable {
     case updateAvailable(UpdateCandidate, lts: UpdateCandidate?)
     case noUpdateSource        // parsed, but the catalog rule has no check
     case unknown               // no catalog rule matched
+    case plainFile             // a non-ISO file (.img, .dmg, .torrent, …): listed + deletable, never checked
     case checkFailed(String)
 }
 

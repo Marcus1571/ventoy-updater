@@ -31,31 +31,51 @@ public enum VentoyDisk {
     /// All top-level .iso files on a volume, alphabetically by file name
     /// (case-insensitive), so the GUI list and CLI indices are stable and scannable.
     public static func isoFiles(in volume: URL) -> [(url: URL, size: Int64)] {
+        listed(volume, isoOnly: true)
+    }
+
+    /// All other top-level files on a volume (.img, .dmg, .torrent, .pdf, …),
+    /// alphabetically — listed so they can be seen and deleted, never checked.
+    public static func otherFiles(in volume: URL) -> [(url: URL, size: Int64)] {
+        listed(volume, isoOnly: false)
+    }
+
+    /// Every top-level file (ISOs and everything else), one alphabetical list.
+    public static func allFiles(in volume: URL) -> [(url: URL, size: Int64, isISO: Bool)] {
+        let isos = Set(isoFiles(in: volume).map { $0.url.path })
+        return listed(volume, isoOnly: nil).map {
+            ($0.url, $0.size, isos.contains($0.url.path))
+        }
+    }
+
+    private static func listed(_ volume: URL, isoOnly: Bool?) -> [(url: URL, size: Int64)] {
         let fm = FileManager.default
         guard let items = try? fm.contentsOfDirectory(at: volume, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) else { return [] }
         var out: [(url: URL, size: Int64)] = []
         for item in items {
             let values = try? item.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
             guard values?.isRegularFile == true else { continue }
-            guard item.pathExtension.lowercased() == "iso" else { continue }
-            guard !item.lastPathComponent.hasPrefix("._") else { continue }   // AppleDouble sidecars on exFAT
+            guard !item.lastPathComponent.hasPrefix(".") else { continue }   // AppleDouble `._*`, hidden files
+            let isISO = item.pathExtension.lowercased() == "iso"
+            guard isoOnly == nil || isISO == isoOnly! else { continue }
             out.append((item, Int64(values?.fileSize ?? 0)))
         }
         return out.sorted { $0.url.lastPathComponent.lowercased() < $1.url.lastPathComponent.lowercased() }
     }
 
-    /// Deletes a top-level ISO from a Ventoy volume. Guarded: only a file that a
-    /// fresh listing on a freshly discovered Ventoy volume shows may go, so a stray
-    /// path can never reach removeItem. Also removes the AppleDouble `._<name>`
-    /// sidecar exFAT leaves behind, best effort.
-    public static func deleteISO(at url: URL) throws {
+    /// Deletes a listed top-level file from a Ventoy volume — ISO or otherwise
+    /// (.img, .dmg, .torrent, …). Guarded: only a file that a fresh listing on a
+    /// freshly discovered Ventoy volume shows may go, so a stray path can never
+    /// reach removeItem. Also removes the AppleDouble `._<name>` sidecar exFAT
+    /// leaves behind, best effort.
+    public static func deleteFile(at url: URL) throws {
         let name = url.lastPathComponent
-        guard name.lowercased().hasSuffix(".iso") else { throw DeleteError.notAnISO(name) }
         let volumeURL = url.deletingLastPathComponent()
         guard discover().contains(where: { $0.url.path == volumeURL.path }) else {
             throw DeleteError.notOnVentoyVolume(name)
         }
-        guard isoFiles(in: volumeURL).contains(where: { $0.url.path == url.path }) else {
+        let listedFiles = listed(volumeURL, isoOnly: nil)
+        guard listedFiles.contains(where: { $0.url.path == url.path }) else {
             throw DeleteError.notListed(name)
         }
         try FileManager.default.removeItem(at: url)
@@ -63,7 +83,15 @@ public enum VentoyDisk {
         if FileManager.default.fileExists(atPath: sidecar.path) {
             try? FileManager.default.removeItem(at: sidecar)
         }
-        Log.info("Deleted ISO: \(name)")
+        Log.info("Deleted file: \(name)")
+    }
+
+    /// Deletes a top-level ISO; see `deleteFile`. Kept for the ISO-specific error.
+    public static func deleteISO(at url: URL) throws {
+        guard url.lastPathComponent.lowercased().hasSuffix(".iso") else {
+            throw DeleteError.notAnISO(url.lastPathComponent)
+        }
+        try deleteFile(at: url)
     }
 
     // MARK: - diskutil plumbing
@@ -127,7 +155,7 @@ public enum DeleteError: LocalizedError {
         case .notOnVentoyVolume(let name):
             return "Refusing to delete '\(name)': it is not on a discovered Ventoy volume"
         case .notListed(let name):
-            return "Refusing to delete '\(name)': it is not a top-level ISO on the volume (anymore?)"
+            return "Refusing to delete '\(name)': it is not a top-level file on the volume (anymore?)"
         }
     }
 }

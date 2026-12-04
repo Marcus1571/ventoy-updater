@@ -1,5 +1,16 @@
 # findings
 
+## 2026-12-04 — plain files listed alongside ISOs
+
+The stick also holds `tails-amd64-7.10.img`, `.dmg`/`.exe` installers, a torrent
+and a PDF. Those are now listed as plain "file" rows (size + Delete, no update
+checks): `VentoyDisk.otherFiles(in:)` collects every top-level non-hidden
+non-ISO file, `allFiles(in:)` merges both lists alphabetically, and
+`deleteFile(at:)` replaces the delete guard's ISO-only restriction (still
+guarded: fresh listing on a freshly discovered volume; hidden and dotfiles can
+never be listed, so never deleted). Live: 32 files listed; a bogus `.dmg` on the
+volume and a Mac-side path are both refused.
+
 ## 2026-12-04 — five new distros + Omarchy aarch64 (live-verified) and alphabetical sorting
 
 | Rule | Source | Verified live result |

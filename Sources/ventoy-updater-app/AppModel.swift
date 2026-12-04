@@ -41,13 +41,14 @@ final class AppModel: ObservableObject {
         volumeName = volume.name
         freeBytes = volume.freeBytes
         let catalog = DistroCatalog()
-        let files = VentoyDisk.isoFiles(in: volume.url)
+        let files = VentoyDisk.allFiles(in: volume.url)
         entries = files.map { file in
+            guard file.isISO else { return Row(parsed: .plainFile(url: file.url, sizeBytes: file.size), state: .plainFile) }
             let parsed = ISOParser.parse(fileName: file.url.lastPathComponent, sizeBytes: file.size,
                                          fileURL: file.url, catalog: catalog)
             return Row(parsed: parsed, state: .unchecked)
         }
-        status = "\(volume.name): \(entries.count) ISO(s), \(humanSize(volume.freeBytes)) free"
+        status = "\(volume.name): \(entries.count) file(s), \(humanSize(volume.freeBytes)) free"
     }
 
     // MARK: - update check
@@ -60,6 +61,7 @@ final class AppModel: ObservableObject {
         var updates = 0
         for index in entries.indices {
             let parsed = entries[index].parsed
+            guard entries[index].state != .plainFile else { continue }   // non-ISO files are never checked
             guard let rule = catalog.rule(for: parsed.fileName) else {
                 entries[index].state = .unknown
                 continue
@@ -129,7 +131,7 @@ final class AppModel: ObservableObject {
         busy = true
         defer { busy = false }
         do {
-            try VentoyDisk.deleteISO(at: row.parsed.fileURL)
+            try VentoyDisk.deleteFile(at: row.parsed.fileURL)
             status = "Deleted \(row.parsed.fileName)."
             await scan()
         } catch {

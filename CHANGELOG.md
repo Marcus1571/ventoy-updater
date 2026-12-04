@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 1.2.0 — 2026-12-04
+
+Behavior change: non-ISO files on the stick (.img, .dmg, .exe, .torrent, .pdf, …)
+are listed, deletable, and marked "file" — never update-checked.
+
+- `Sources/VentoyUpdaterCore/VentoyDisk.swift` — new `otherFiles(in:)` (top-level
+  non-hidden non-ISO files, alphabetical) and `allFiles(in:)` (both lists merged,
+  with an `isISO` flag); the listing helper is shared. `deleteFile(at:)` generalizes
+  the guarded delete to any listed top-level file; `deleteISO` stays as the
+  ISO-specific wrapper. Hidden files (dot-prefixed) can never be listed, so they
+  can never be deleted.
+- `Sources/VentoyUpdaterCore/Models.swift` — new `UpdateState.plainFile`; a public
+  `ParsedISO` init plus `ParsedISO.plainFile(url:sizeBytes:)` for file rows.
+- `Sources/ventoy-updater-app/AppModel.swift` / `AppView.swift` — rows are built
+  from `allFiles`; plain rows show "file" in the state column and are skipped by
+  the update check; the Delete button and its confirmation dialog work for them.
+- `Sources/ventoy-updater-cli/main.swift` — `list` shows plain files as
+  `[i] <name> | file | <size>`, `check` reports them as "file — no update
+  checks", `download` refuses them, `delete` uses `deleteFile` (so it can remove
+  any listed file, still requiring `--yes`).
+- `findings.md`, `KB.md` — verified live (32 files on the stick; guard refusals
+  confirmed).
+
 ## 1.1.0 — 2026-12-04
 
 Behavior changes: the ISO list is alphabetical, and five more distros get update

@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v1.1.0 — alphabetical list; Bodhi, Linux Lite, Qubes, Zorin, BookwormPup, Omarchy arm added)
+## Now (v1.2.0 — plain files listed + deletable alongside ISOs)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -17,7 +17,10 @@ distribution signing (nested CLI binary must be signed before the bundle);
 the non-affiliation disclaimer (README + About) and sends every link to Ventoy
 through the href.li dereferer (no referrer leaks to ventoy.net); 1.0.4 makes the
 About page a compact 440×570 layout; 1.0.5 makes the main window reachable again
-after closing (dock reopen + a Show Ventoy Updater menu item, ⌘1).
+after closing (dock reopen + a Show Ventoy Updater menu item, ⌘1). 1.1.0 sorts
+the list alphabetically and adds Bodhi, Linux Lite, Qubes OS, Zorin OS and
+BookwormPup (plus Omarchy aarch64). 1.2.0 lists the stick's non-ISO files
+(.img/.dmg/.torrent/…) as plain "file" rows that can be deleted but never checked.
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
 - `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh

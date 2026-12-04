@@ -39,9 +39,10 @@ func pickVolume() -> VentoyVolume? {
 }
 
 func rows(volume: VentoyVolume) -> [ParsedISO] {
-    VentoyDisk.isoFiles(in: volume.url).map { file in
-        ISOParser.parse(fileName: file.url.lastPathComponent, sizeBytes: file.size,
-                        fileURL: file.url, catalog: catalog)
+    VentoyDisk.allFiles(in: volume.url).map { file in
+        guard file.isISO else { return .plainFile(url: file.url, sizeBytes: file.size) }
+        return ISOParser.parse(fileName: file.url.lastPathComponent, sizeBytes: file.size,
+                               fileURL: file.url, catalog: catalog)
     }
 }
 
@@ -57,8 +58,12 @@ case "list":
     guard let volume = pickVolume() else { exit(1) }
     let all = rows(volume: volume)
     print("Volume: \(volume.name), \(humanSize(volume.freeBytes)) free")
-    print("\(all.count) ISO(s):")
+    print("\(all.count) file(s):")
     for (i, iso) in all.enumerated() {
+        if iso.osName.isEmpty && iso.rawName == iso.fileName {
+            print("[\(i)] \(iso.fileName) | file | \(humanSize(iso.sizeBytes))")
+            continue
+        }
         let os = iso.osName.isEmpty ? iso.rawName : iso.displayName
         print("[\(i)] \(os) | v\(iso.version.isEmpty ? "?" : iso.version) | \(iso.arch.isEmpty ? "arch?" : iso.arch) | \(iso.variant.isEmpty ? "-" : iso.variant) | \(humanSize(iso.sizeBytes)) | \(iso.fileName)")
     }
@@ -67,9 +72,13 @@ case "list":
 case "check":
     guard let volume = pickVolume() else { exit(1) }
     let all = rows(volume: volume)
-    print("Volume: \(volume.name), \(humanSize(volume.freeBytes)) free — \(all.count) ISO(s)")
+    print("Volume: \(volume.name), \(humanSize(volume.freeBytes)) free — \(all.count) file(s)")
     Task {
         for (i, iso) in all.enumerated() {
+            if iso.osName.isEmpty && iso.rawName == iso.fileName {
+                print("[\(i)] \(iso.fileName): file — no update checks")
+                continue
+            }
             let rule = catalog.rule(for: iso.fileName)
             guard let rule else {
                 print("[\(i)] \(iso.displayName): unrecognized — no update source")
@@ -109,6 +118,11 @@ case "download":
         exit(1)
     }
     let iso = all[index]
+    let isPlain = iso.osName.isEmpty && iso.rawName == iso.fileName
+    guard !isPlain else {
+        print("\(iso.fileName): a plain file — no update source")
+        exit(1)
+    }
     guard let rule = catalog.rule(for: iso.fileName), rule.check != nil else {
         print("\(iso.displayName): no update source")
         exit(1)
@@ -168,7 +182,7 @@ case "delete":
         exit(0)
     }
     do {
-        try VentoyDisk.deleteISO(at: iso.fileURL)
+        try VentoyDisk.deleteFile(at: iso.fileURL)
         print("Deleted \(iso.fileName)")
     } catch {
         print("Delete failed: \(error.localizedDescription)")
