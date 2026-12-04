@@ -1,5 +1,30 @@
 # findings
 
+## 2026-12-04 — five new distros + Omarchy aarch64 (live-verified) and alphabetical sorting
+
+| Rule | Source | Verified live result |
+|---|---|---|
+| bodhi | SourceForge RSS, project feed without `?path=` | 7.0.0 → `bodhi-7.0.0-64.iso` (1,290,584,064 B), variants hwe/s76/apppack; rc/beta/legacy/torrent files excluded by the isoPattern |
+| linuxlite | SourceForge RSS, project feed without `?path=` | 8.2 → `linux-lite-8.2-64bit.iso` (2,564,407,296 B); rc files excluded by the pattern (`8.2-rc1-64bit` breaks the `[0-9.]+-64bit` anchor) |
+| qubes | `mirrors.edge.kernel.org/qubes/iso/` flat listing | 4.3.2 → `Qubes-R4.3.2-x86_64.iso` (8 GB); rc files don't match the pattern |
+| zorin | `mirrors.edge.kernel.org/zorinos-isos/` two-stage (`18/`) | 18.1 → `Zorin-OS-18.1-Core-64-bit.iso`; Core/Lite/Education variants; Beta and `-r1..r3` re-spins excluded by the pattern |
+| bookwormpup | `distro.ibiblio.org/puppylinux/puppy-bookwormpup/BookwormPup64/` two-stage | 10.0.12 → `BookwormPup64_10.0.12.iso` (791 MB); version dirs 10.0.8–10.0.12 |
+| omarchy (aarch64) | omarchy.org links BOTH x86 and aarch64 ISOs ("x86 PCs" / "ARM PCs" cards) | 4.5.0 → `omarchy-4.5.0-aarch64.iso`; `notMatch` removed, pattern extended, archFilter on |
+
+Bugs found and fixed by that sweep before they could ship:
+1. `UpdateChecker.archFilterTokens` was narrower than the parser's arch
+   normalization: `linux-lite-8.2-64bit.iso` candidates (token `64bit`) were
+   filtered out of x86_64 checks, and Omarchy candidates (`-x86` → i386) out of
+   i386 checks — both "no matching release" despite live candidates. The token
+   table now mirrors `ISOParser.archMap` (x86_64: amd64/x86_64/x64/x64v1-3/64bit;
+   i386: i386/i686/x86/32bit). Re-check after the fix: verdicts for all 26 stick
+   ISOs, none "unrecognized" or "no matching release".
+2. Bodhi/Zorin variants (`hwe`, `core`, `lite`, …) are not in the generic variant
+   regex — both rules carry an explicit `variantPattern`, so a Core ISO is never
+   offered an Education update (equality, not token, matching).
+3. Sorting: `isoFiles` is now alphabetical by file name (case-insensitive);
+   previously newest-mtime last, so rows jumped around on every scan.
+
 ## 2026-12-03 — About-window crash in 1.0.1 (fixed in 1.0.2)
 
 Operator crash report: opening About a second time (after closing it once) crashed

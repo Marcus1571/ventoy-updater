@@ -1,5 +1,28 @@
 # CHANGELOG
 
+## 1.1.0 — 2026-12-04
+
+Behavior changes: the ISO list is alphabetical, and five more distros get update
+checks plus Omarchy's aarch64 ISOs stop being excluded.
+
+- `Sources/VentoyUpdaterCore/VentoyDisk.swift` — `isoFiles(in:)` sorts
+  alphabetically by file name (case-insensitive) instead of newest-mtime last,
+  so GUI rows and CLI indices are stable and scannable.
+- `Sources/VentoyUpdaterCore/UpdateChecker.swift` — `archFilterTokens` now mirrors
+  `ISOParser.archMap`'s normalization sets: `64bit` (and x64v1–v3) added to the
+  x86_64 tokens, `x86`/`32bit` to the i386 tokens. Without this, Linux Lite and
+  Omarchy x86 candidates were wrongly filtered out ("no matching release").
+- `Sources/VentoyUpdaterCore/Resources/Catalog.json` — new rules: `bodhi`
+  (SourceForge RSS; hwe/s76/apppack variants via `variantPattern`), `linuxlite`
+  (SourceForge RSS), `qubes` (kernel.org mirror flat listing), `zorin`
+  (kernel.org `zorinos-isos/` two-stage; core/lite/education variants via
+  `variantPattern`), `bookwormpup` (ibiblio two-stage listing). `omarchy`:
+  `notMatch` removed and the isoPattern extended — omarchy.org links both the x86
+  and the aarch64 ISO, and the arch filter keeps them apart.
+- `findings.md` — every source verified live 2026-12-04; full CLI `check` against
+  the real stick: 26/26 ISOs with a verdict.
+- `KB.md` — supported-distro list and feature map updated.
+
 ## 1.0.5 — 2026-12-03
 
 Behavior change: closing the main window no longer strands the app without it.

@@ -65,15 +65,77 @@
     }
   },
   {
+    "id": "bookwormpup",
+    "name": "BookwormPup",
+    "match": ["bookwormpup"],
+    "check": {
+      "kind": "listing",
+      "url": "https://distro.ibiblio.org/puppylinux/puppy-bookwormpup/BookwormPup64/",
+      "versionDirPattern": "^([0-9]+\\.[0-9]+\\.[0-9]+)/$",
+      "isoPattern": "^BookwormPup64_([0-9.]+)\\.iso$",
+      "archFilter": false
+    }
+  },
+  {
+    "id": "bodhi",
+    "name": "Bodhi Linux",
+    "match": ["bodhi"],
+    "versionPattern": "^bodhi-([0-9.]+)-",
+    "variantPattern": "(hwe|s76|apppack)",
+    "check": {
+      "kind": "sourceforgeRss",
+      "url": "https://sourceforge.net/projects/bodhilinux/rss",
+      "isoPattern": "^bodhi-([0-9.]+)-64(?:-(hwe|s76|apppack))?\\.iso$",
+      "archFilter": true
+    }
+  },
+  {
+    "id": "linuxlite",
+    "name": "Linux Lite",
+    "match": ["linux-lite", "linuxlite"],
+    "versionPattern": "^linux-lite-([0-9.]+)-",
+    "check": {
+      "kind": "sourceforgeRss",
+      "url": "https://sourceforge.net/projects/linux-lite/rss",
+      "isoPattern": "^linux-lite-([0-9.]+)-64bit\\.iso$",
+      "archFilter": true
+    }
+  },
+  {
+    "id": "qubes",
+    "name": "Qubes OS",
+    "match": ["qubes"],
+    "versionPattern": "^Qubes-R([0-9.]+)-",
+    "check": {
+      "kind": "listing",
+      "url": "https://mirrors.edge.kernel.org/qubes/iso/",
+      "isoPattern": "^Qubes-R([0-9.]+)-x86_64\\.iso$",
+      "archFilter": true
+    }
+  },
+  {
+    "id": "zorin",
+    "name": "Zorin OS",
+    "match": ["zorin"],
+    "versionPattern": "^Zorin-OS-([0-9.]+)-",
+    "variantPattern": "(core|lite|education)",
+    "check": {
+      "kind": "listing",
+      "url": "https://mirrors.edge.kernel.org/zorinos-isos/",
+      "versionDirPattern": "^([0-9]+)/$",
+      "isoPattern": "^Zorin-OS-([0-9.]+)-(Core|Lite|Education)-64-bit\\.iso$",
+      "archFilter": true
+    }
+  },
+  {
     "id": "omarchy",
     "name": "Omarchy",
     "match": ["omarchy"],
-    "notMatch": ["aarch64", "arm64"],
     "check": {
       "kind": "listing",
       "url": "https://omarchy.org/",
-      "isoPattern": "^omarchy-([0-9.]+)(-x86)?\\.iso$",
-      "archFilter": false
+      "isoPattern": "^omarchy-([0-9.]+)(-x86|-aarch64)?\\.iso$",
+      "archFilter": true
     }
   },
   {

@@ -28,7 +28,8 @@ public enum VentoyDisk {
         return found
     }
 
-    /// All top-level .iso files on a volume, newest-mtime last.
+    /// All top-level .iso files on a volume, alphabetically by file name
+    /// (case-insensitive), so the GUI list and CLI indices are stable and scannable.
     public static func isoFiles(in volume: URL) -> [(url: URL, size: Int64)] {
         let fm = FileManager.default
         guard let items = try? fm.contentsOfDirectory(at: volume, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) else { return [] }
@@ -40,7 +41,7 @@ public enum VentoyDisk {
             guard !item.lastPathComponent.hasPrefix("._") else { continue }   // AppleDouble sidecars on exFAT
             out.append((item, Int64(values?.fileSize ?? 0)))
         }
-        return out
+        return out.sorted { $0.url.lastPathComponent.lowercased() < $1.url.lastPathComponent.lowercased() }
     }
 
     /// Deletes a top-level ISO from a Ventoy volume. Guarded: only a file that a

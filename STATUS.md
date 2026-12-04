@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v1.0.5 — window returns on dock click / menu after close)
+## Now (v1.1.0 — alphabetical list; Bodhi, Linux Lite, Qubes, Zorin, BookwormPup, Omarchy arm added)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy

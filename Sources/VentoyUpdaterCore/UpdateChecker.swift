@@ -23,10 +23,13 @@ public enum UpdateChecker {
     ]
 
     /// Filename tokens that indicate an arch, used when archFilter is on.
+    /// Mirrors ISOParser.archMap's normalization sets (Linux Lite spells it
+    /// `64bit`, Omarchy `x86`), so a parsed arch filters by the same tokens
+    /// that produced it.
     static let archFilterTokens: [String: [String]] = [
-        "x86_64": ["amd64", "x86_64", "x64"],
+        "x86_64": ["amd64", "x86_64", "x64", "x64v1", "x64v2", "x64v3", "64bit"],
         "aarch64": ["arm64", "aarch64"],
-        "i386": ["i386", "i686"],
+        "i386": ["i386", "i686", "x86", "32bit"],
     ]
 
     /// Returns the newest matching release (any track), or nil when nothing matches.
