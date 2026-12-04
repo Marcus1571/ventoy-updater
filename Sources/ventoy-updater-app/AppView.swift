@@ -98,6 +98,10 @@ struct RowView: View {
                     }
                     Text(model.humanSize(row.parsed.sizeBytes)).font(.caption2).padding(3)
                         .background(RoundedRectangle(cornerRadius: 4).fill(Color.gray.opacity(0.10)))
+                    if row.state == .plainFile {
+                        Text("file").font(.caption2).padding(3)
+                            .background(RoundedRectangle(cornerRadius: 4).fill(Color.teal.opacity(0.12)))
+                    }
                     Button("Delete…") { Task { await model.delete(row) } }
                         .controlSize(.small)
                         .disabled(model.busy)
@@ -147,7 +151,7 @@ struct RowView: View {
         case .unknown:
             Text("unrecognized").font(.caption).foregroundStyle(.secondary)
         case .plainFile:
-            Text("file").font(.caption).foregroundStyle(.secondary)
+            Text("").foregroundStyle(.secondary)
         case .checkFailed(let message):
             Text("check failed: \(message)").font(.caption).foregroundStyle(.red)
         }

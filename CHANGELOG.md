@@ -1,5 +1,31 @@
 # CHANGELOG
 
+## 1.3.0 — 2026-12-04
+
+Behavior changes: the "file" marker moves into the row's tag group, files are
+parsed (names/versions/archs show for them), and two file types join the update
+control: Tails' `.img` images and Omarchy's Mac installer `.dmg`.
+
+- `Sources/VentoyUpdaterCore/DistroCatalog.swift` — new optional rule field
+  `plainFileExts`: the extensions of non-ISO files a rule may update-check. A
+  non-ISO file whose rule doesn't opt its extension in is parsed for display but
+  never checked (no Ubuntu ISO offer for a PDF whose name happens to contain
+  "ubuntu"). `DistroRule.checks(plainFileNamed:)` is the test.
+- `Sources/VentoyUpdaterCore/UpdateChecker.swift` — `checkTails` picks the
+  latest.json installation path matching the file's extension (iso or img; both
+  verified live, 7.18 each).
+- `Sources/VentoyUpdaterCore/Resources/Catalog.json` — `tails` gains
+  `"plainFileExts": ["img"]`; new rule `omarchy-mac-installer` (before the
+  generic omarchy rule) checks `Omarchy-Mac-Installer-<v>.dmg` linked from
+  omarchy.org, `"plainFileExts": ["dmg"]`.
+- `Sources/ventoy-updater-app/AppModel.swift` / `AppView.swift` — every file is
+  parsed; checkable plain files go through the normal check states; plain rows
+  carry a teal "file" tag in the tag group instead of trailing state text.
+- `Sources/ventoy-updater-cli/main.swift` — same classification: checkable plain
+  files are checked, others print "file — no update checks".
+- `findings.md` — live verification (Tails img 7.18; installer 2.3.18; exe has
+  no version to compare, PDF has no source — both stay plain).
+
 ## 1.2.0 — 2026-12-04
 
 Behavior change: non-ISO files on the stick (.img, .dmg, .exe, .torrent, .pdf, …)

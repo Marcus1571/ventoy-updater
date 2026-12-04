@@ -6,7 +6,7 @@
 |---|---|
 | Find Ventoy volumes | `VentoyDisk.discover()` — volume whose whole disk (`ParentWholeDisk` from `diskutil info -plist`) carries Ventoy's marker partition in `diskutil list -plist`: named `VTOYEFI` (GPT install) or unnamed type `0xEF` of exactly 32 MiB (MBR install; macOS mounts no file system there) |
 | List ISOs | `VentoyDisk.isoFiles(in:)` — top-level `*.iso` with sizes, alphabetically by file name (case-insensitive), skipping AppleDouble `._*` sidecars macOS writes on exFAT |
-| List other files | `VentoyDisk.otherFiles(in:)` / `.allFiles(in:)` — every other top-level file (.img, .dmg, .torrent, .pdf, …) in the same alphabetical list; shown as plain "file" rows, never update-checked |
+| List other files | `VentoyDisk.otherFiles(in:)` / `.allFiles(in:)` — every other top-level file (.img, .dmg, .torrent, .pdf, …) in the same alphabetical list; tagged "file" in the row, and update-checked only when the matched rule opts the extension in via `plainFileExts` (Tails `.img` via its latest.json img path, Omarchy's Mac installer `.dmg` via omarchy.org) |
 | Parse a file name | `ISOParser.parse(fileName:sizeBytes:fileURL:catalog:)` → OS name, version, arch, variant; generic fallback keeps unknown names visible |
 | Check for a newer release | `UpdateChecker.state(for:rule:)` → up to date / no matching release / update (+ optional LTS alternative); built on `latest` and `latestLTS` |
 | Download onto the stick | `Downloader.download(candidate:volume:progress:)` — streams into `<volume>/.ventoy-updater-tmp/<name>.part` |

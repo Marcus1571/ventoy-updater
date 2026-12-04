@@ -49,7 +49,19 @@ public struct DistroRule: Decodable, Hashable {
     public let versionPattern: String?
     /// Named regex for the variant. Falls back to the generic pattern.
     public let variantPattern: String?
+    /// Extensions of NON-ISO files this rule may update-check (e.g. ["img"] for
+    /// Tails' .img images). Without it, a non-ISO file matching this rule is only
+    /// parsed and displayed, never checked — no Ubuntu ISO offer for a PDF.
+    public let plainFileExts: [String]?
     public let check: CheckRule?
+
+    /// Whether a plain (non-ISO) file with this name may be update-checked by
+    /// this rule: the rule must explicitly allow the file's extension.
+    public func checks(plainFileNamed fileName: String) -> Bool {
+        let ext = (fileName as NSString).pathExtension.lowercased()
+        guard !ext.isEmpty else { return false }
+        return plainFileExts?.contains(ext) ?? false
+    }
 }
 
 public final class DistroCatalog {

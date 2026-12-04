@@ -1,5 +1,31 @@
 # findings
 
+## 2026-12-04 — plain files: tagged, parsed, and — where the source really ships them — checked
+
+Follow-up to the plain-file listing: the "file" marker is now a teal tag in the
+row's tag group (left side, like arch/variant), and every file is parsed —
+`tails-amd64-7.10.img` becomes "Tails v7.10 amd64". Non-ISO files are
+update-checked only when their matched rule opts the file extension in via the
+new `plainFileExts` field (otherwise a PDF matching "ubuntu" would be offered an
+Ubuntu ISO). Enabled pairs, both verified live:
+
+- **tails + `.img`** — Tails' latest.json carries an `img` installation path
+  alongside the iso one (verified: 7.18 img + iso); `checkTails` now picks the
+  path matching the file's extension. Live check: `tails-amd64-7.10.img` →
+  UPDATE available v7.18.
+- **omarchy-mac-installer + `.dmg`** — omarchy.org links
+  `https://mac.omarchy.org/v1/installer/2.3.18/Omarchy-Mac-Installer-2.3.18.dmg`
+  (versioned path and file name); new rule before the generic omarchy rule.
+  Live check: installer 2.3.18 → up to date.
+
+Still plain "file" rows, deliberately: `TryOmarchy.exe` (linked only as
+`releases/latest/download/TryOmarchy.exe` — no version anywhere to compare) and
+`ubuntu_cli_cheat_sheet_2025.pdf` (no source).
+
+Incidental live validation: the operator deleted the old `tails-amd64-7.10.img`
+through the app's Delete button right after the img row showed its update offer —
+the guarded delete + rescan worked end to end on a non-ISO file.
+
 ## 2026-12-04 — plain files listed alongside ISOs
 
 The stick also holds `tails-amd64-7.10.img`, `.dmg`/`.exe` installers, a torrent

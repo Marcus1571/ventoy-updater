@@ -43,10 +43,15 @@ final class AppModel: ObservableObject {
         let catalog = DistroCatalog()
         let files = VentoyDisk.allFiles(in: volume.url)
         entries = files.map { file in
-            guard file.isISO else { return Row(parsed: .plainFile(url: file.url, sizeBytes: file.size), state: .plainFile) }
             let parsed = ISOParser.parse(fileName: file.url.lastPathComponent, sizeBytes: file.size,
                                          fileURL: file.url, catalog: catalog)
-            return Row(parsed: parsed, state: .unchecked)
+            // Non-ISO files are checked only when their rule opts the extension in.
+            let rule = catalog.rule(for: parsed.fileName)
+            let checkable = file.isISO || (rule?.checks(plainFileNamed: parsed.fileName) ?? false)
+            if !file.isISO && !checkable {
+                return Row(parsed: .plainFile(url: file.url, sizeBytes: file.size), state: .plainFile)
+            }
+            return Row(parsed: parsed, state: checkable ? .unchecked : .plainFile)
         }
         status = "\(volume.name): \(entries.count) file(s), \(humanSize(volume.freeBytes)) free"
     }

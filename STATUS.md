@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v1.2.0 — plain files listed + deletable alongside ISOs)
+## Now (v1.3.0 — files parsed + tagged; Tails .img and Omarchy Mac installer checked)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -21,6 +21,11 @@ after closing (dock reopen + a Show Ventoy Updater menu item, ⌘1). 1.1.0 sorts
 the list alphabetically and adds Bodhi, Linux Lite, Qubes OS, Zorin OS and
 BookwormPup (plus Omarchy aarch64). 1.2.0 lists the stick's non-ISO files
 (.img/.dmg/.torrent/…) as plain "file" rows that can be deleted but never checked.
+1.3.0 turns those rows into parsed rows (name/version/arch shown), moves the
+"file" marker into the tag group, and brings two file types into the update
+control via the new rule field `plainFileExts`: Tails' `.img` (latest.json has an
+img path) and Omarchy's Mac installer `.dmg` (versioned link on omarchy.org).
+TryOmarchy.exe (no version to compare) and the PDF (no source) stay plain.
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
 - `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh

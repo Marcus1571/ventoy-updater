@@ -128,6 +128,20 @@
     }
   },
   {
+    "id": "omarchy-mac-installer",
+    "name": "Omarchy",
+    "match": ["omarchy-mac-installer"],
+    "versionPattern": "Omarchy-Mac-Installer-([0-9.]+)\\.dmg",
+    "variantPattern": "installer",
+    "plainFileExts": ["dmg"],
+    "check": {
+      "kind": "listing",
+      "url": "https://omarchy.org/",
+      "isoPattern": "^Omarchy-Mac-Installer-([0-9.]+)\\.dmg$",
+      "archFilter": false
+    }
+  },
+  {
     "id": "omarchy",
     "name": "Omarchy",
     "match": ["omarchy"],
@@ -198,6 +212,7 @@
     "name": "Tails",
     "match": ["tails"],
     "versionPattern": "tails-amd64-([0-9.]+)",
+    "plainFileExts": ["img"],
     "check": {
       "kind": "tailsLatest",
       "url": "https://tails.net/install/v2/Tails/amd64/stable/latest.json",

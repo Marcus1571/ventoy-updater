@@ -226,7 +226,9 @@ public enum UpdateChecker {
               let paths = first["installation-paths"] as? [[String: Any]] else {
             throw CheckError.badJSON(check.url)
         }
-        for path in paths where (path["type"] as? String)?.lowercased() == "iso" {
+        // ISO and .img both ship in latest.json; take the one matching the file.
+        let wantExt = (parsed.fileName as NSString).pathExtension.lowercased()
+        for path in paths where (path["type"] as? String)?.lowercased() == wantExt {
             guard let files = path["target-files"] as? [[String: Any]], let file = files.first,
                   let urlString = file["url"] as? String else { continue }
             let size = (file["size"] as? Int).map(Int64.init)
@@ -234,7 +236,7 @@ public enum UpdateChecker {
                                    fileName: urlString.split(separator: "/").last.map(String.init) ?? urlString,
                                    sizeBytes: size, sha256: file["sha256"] as? String)
         }
-        Log.info("Tails latest.json has no iso target file")
+        Log.info("Tails latest.json has no \(wantExt) target file")
         return nil
     }
 

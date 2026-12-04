@@ -39,11 +39,18 @@ func pickVolume() -> VentoyVolume? {
 }
 
 func rows(volume: VentoyVolume) -> [ParsedISO] {
-    VentoyDisk.allFiles(in: volume.url).map { file in
-        guard file.isISO else { return .plainFile(url: file.url, sizeBytes: file.size) }
-        return ISOParser.parse(fileName: file.url.lastPathComponent, sizeBytes: file.size,
-                               fileURL: file.url, catalog: catalog)
+    let catalogForPlain = catalog
+    return VentoyDisk.allFiles(in: volume.url).map { file in
+        let parsed = ISOParser.parse(fileName: file.url.lastPathComponent, sizeBytes: file.size,
+                                     fileURL: file.url, catalog: catalogForPlain)
+        let checkable = file.isISO || (catalogForPlain.rule(for: parsed.fileName)?.checks(plainFileNamed: parsed.fileName) ?? false)
+        if !file.isISO && !checkable { return .plainFile(url: file.url, sizeBytes: file.size) }
+        return parsed
     }
+}
+
+func isPlain(_ iso: ParsedISO) -> Bool {
+    iso.osName.isEmpty && iso.rawName == iso.fileName
 }
 
 func humanSize(_ bytes: Int64) -> String {
@@ -60,7 +67,7 @@ case "list":
     print("Volume: \(volume.name), \(humanSize(volume.freeBytes)) free")
     print("\(all.count) file(s):")
     for (i, iso) in all.enumerated() {
-        if iso.osName.isEmpty && iso.rawName == iso.fileName {
+        if isPlain(iso) {
             print("[\(i)] \(iso.fileName) | file | \(humanSize(iso.sizeBytes))")
             continue
         }
@@ -75,7 +82,7 @@ case "check":
     print("Volume: \(volume.name), \(humanSize(volume.freeBytes)) free — \(all.count) file(s)")
     Task {
         for (i, iso) in all.enumerated() {
-            if iso.osName.isEmpty && iso.rawName == iso.fileName {
+            if isPlain(iso) {
                 print("[\(i)] \(iso.fileName): file — no update checks")
                 continue
             }
@@ -118,7 +125,7 @@ case "download":
         exit(1)
     }
     let iso = all[index]
-    let isPlain = iso.osName.isEmpty && iso.rawName == iso.fileName
+    let isPlain = isPlain(iso)
     guard !isPlain else {
         print("\(iso.fileName): a plain file — no update source")
         exit(1)
