@@ -26,7 +26,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
-        Task { await model.scan() }
+        // Startup: scan, then check every file's source right away so the rows
+        // carry their real states without a click.
+        Task { await model.scan(); await model.checkAll() }
     }
 
     /// Closing the main window must not strand the app without a way back:
@@ -39,6 +41,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc func showMainWindow() {
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// App-menu "Check for Updates" (⌘R): same full check as the toolbar button.
+    @objc func checkForUpdates() {
+        guard !model.busy else { return }
+        Task { await model.checkAll() }
     }
 
     /// The About mini page opens from the app menu (and via ⌘, — standard shortcut).
@@ -67,6 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Show Ventoy Updater",
                         action: #selector(showMainWindow), keyEquivalent: "1")
+        appMenu.addItem(withTitle: "Check for Updates",
+                        action: #selector(checkForUpdates), keyEquivalent: "r")
         appMenu.addItem(withTitle: "Quit Ventoy Updater",
                         action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         return mainMenu

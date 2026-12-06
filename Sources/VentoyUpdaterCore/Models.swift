@@ -58,11 +58,13 @@ public struct UpdateCandidate: Hashable {
     var microsoft: MicrosoftISORequest? = nil
 }
 
-/// State of one row after an update check.
+/// State of one row after an update check. `upToDate` carries the release it
+/// matched — for version-less files (GitHub "latest") that is the only place
+/// the stick file's version is known.
 public enum UpdateState: Hashable {
     case unchecked
     case checking
-    case upToDate
+    case upToDate(UpdateCandidate)
     case noMatchingRelease     // source reachable, but nothing with this arch/variant
     /// `lts`: the newest LTS release when `newest` is a newer non-LTS one (Ubuntu 26.10
     /// vs 26.04.1); offered as the secondary choice. Nil when there is no distinct LTS.

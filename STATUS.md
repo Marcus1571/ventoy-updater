@@ -1,6 +1,6 @@
 # STATUS
 
-## Now (v1.4.0 — TryOmarchy files check via GitHub releases digest comparison)
+## Now (v1.5.0 — versions shown for GitHub-latest files; same-name updates work; ⌘R + startup check)
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -30,6 +30,11 @@ TryOmarchy.exe (no version to compare) and the PDF (no source) stay plain.
 source kind, `githubReleases`: version from the release tag, and the stick's
 file hashed against the release's published sha256 — TryOmarchy (Mac) and
 (Windows) now check (both currently byte-identical to the latest releases).
+1.5.0 shows the matched release's version next to the name for those rows
+("TryOmarchy (Windows) v0.17.0"), makes same-name updates downloadable (the
+old "already exists on the volume" refusal is gone; the GUI offers Replace,
+the CLI requires --replace), adds a Check for Updates menu item (⌘R) and
+checks all sources automatically at startup.
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.
 - `VentoyDisk.deleteISO(at:)` is guarded: only a top-level `.iso` that a fresh

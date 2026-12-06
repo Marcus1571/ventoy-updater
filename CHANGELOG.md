@@ -1,5 +1,34 @@
 # CHANGELOG
 
+## 1.5.0 — 2026-12-06
+
+Behavior changes: versions shown for version-less files, same-name updates
+downloadable, a Check for Updates menu item (⌘R), and an automatic update check
+at startup.
+
+- `Sources/VentoyUpdaterCore/Models.swift` — `UpdateState.upToDate` now carries
+  the matched release: for version-less files (GitHub "latest" artifacts) that
+  is the only place the stick file's version is known.
+- `Sources/ventoy-updater-app/AppView.swift` — a row whose name parses no
+  version shows the matched release's version next to the name once the check's
+  digest agrees ("TryOmarchy (Mac) v1.5.0"), exactly like ISO rows.
+- `Sources/VentoyUpdaterCore/Downloader.swift` — `download` gains `updating:`:
+  a same-name update (TryOmarchy.exe → a newer TryOmarchy.exe, which the old
+  guard refused with "already exists on the volume") downloads to the temp file
+  and proceeds to the Replace step.
+- `Sources/ventoy-updater-app/AppModel.swift` — same-name updates ask a
+  Replace/Cancel confirmation (keep-both is impossible with one file name);
+  cancel removes the temp file and changes nothing.
+- `Sources/ventoy-updater-cli/main.swift` — same-name updates require
+  `--replace` (clear message otherwise); up-to-date lines show the matched
+  release for version-less rows; labelled `progress:` closure.
+- `Sources/ventoy-updater-app/AppDelegate.swift` — app menu gains **Check for
+  Updates** (⌘R) next to Show/Quit, and startup now runs the update check
+  right after the initial scan.
+- `findings.md`, `KB.md`, `STATUS.md` — verified live: the Windows TryOmarchy
+  updated 0.16.0 → 0.17.0 through the same-name path and then reports
+  "up to date (release v0.17.0)"; the Mac one matches its release v1.5.0.
+
 ## 1.4.0 — 2026-12-04
 
 Behavior change: the two TryOmarchy files join the update control via a new

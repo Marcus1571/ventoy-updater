@@ -96,20 +96,34 @@ final class AppModel: ObservableObject {
         status = "Downloading \(candidate.fileName) onto the Ventoy volume…"
         defer { downloadProgress = nil; busy = false }
         do {
-            let temp = try await Downloader.download(candidate: candidate, volume: volume) { written, expected in
+            let temp = try await Downloader.download(candidate: candidate, volume: volume,
+                                                     progress: { written, expected in
                 Task { @MainActor in
                     self.downloadProgress = (written, expected)
                 }
-            }
+            }, updating: row.parsed.fileURL)
             downloadProgress = nil
-            let choice = Self.promptReplace(old: row.parsed.fileName, candidate: candidate)
-            switch choice {
-            case .replace:
-                try Downloader.replace(oldURL: row.parsed.fileURL, downloadedTemp: temp)
-                status = "Replaced \(row.parsed.fileName) with \(candidate.fileName)."
-            case .keepBoth:
-                try Downloader.keepBoth(oldURL: row.parsed.fileURL, downloadedTemp: temp)
-                status = "Kept both: \(row.parsed.fileName) + \(candidate.fileName)."
+            let sameName = candidate.fileName == row.parsed.fileName
+            if sameName {
+                // Same-name updates (TryOmarchy.exe → a newer TryOmarchy.exe) can
+                // only be replaced — "keep both" would need two files, one name.
+                if Self.confirmSameNameReplace(old: row.parsed, candidate: candidate) {
+                    try Downloader.replace(oldURL: row.parsed.fileURL, downloadedTemp: temp)
+                    status = "Replaced \(row.parsed.fileName) with \(candidate.fileName)."
+                } else {
+                    try? FileManager.default.removeItem(at: temp)
+                    status = "Cancelled — \(row.parsed.fileName) left as it was."
+                }
+            } else {
+                let choice = Self.promptReplace(old: row.parsed.fileName, candidate: candidate)
+                switch choice {
+                case .replace:
+                    try Downloader.replace(oldURL: row.parsed.fileURL, downloadedTemp: temp)
+                    status = "Replaced \(row.parsed.fileName) with \(candidate.fileName)."
+                case .keepBoth:
+                    try Downloader.keepBoth(oldURL: row.parsed.fileURL, downloadedTemp: temp)
+                    status = "Kept both: \(row.parsed.fileName) + \(candidate.fileName)."
+                }
             }
             await scan()
             await checkAll()
@@ -126,6 +140,19 @@ final class AppModel: ObservableObject {
         alert.addButton(withTitle: "Keep both")
         let response = alert.runModal()
         return response == .alertFirstButtonReturn ? .replace : .keepBoth
+    }
+
+    /// Same-name updates (TryOmarchy.exe → a newer TryOmarchy.exe) can only be
+    /// replaced — "keep both" would need two files with one name.
+    static func confirmSameNameReplace(old: ParsedISO, candidate: UpdateCandidate) -> Bool {
+        let size = ByteCountFormatter.string(fromByteCount: candidate.sizeBytes ?? old.sizeBytes, countStyle: .file)
+        let alert = NSAlert()
+        alert.messageText = "Replace \(old.fileName)?"
+        alert.informativeText = "The newer release is v\(candidate.version) (\(size)) and carries the same file name,\nso it can only replace the one on the volume."
+        alert.alertStyle = .informational
+        alert.addButton(withTitle: "Replace")
+        alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     // MARK: - delete an ISO

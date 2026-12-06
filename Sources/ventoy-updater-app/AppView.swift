@@ -87,6 +87,10 @@ struct RowView: View {
                     Text(row.parsed.displayName).font(.headline)
                     if !row.parsed.version.isEmpty {
                         Text("v\(row.parsed.version)").font(.subheadline).foregroundStyle(.secondary)
+                    } else if case .upToDate(let matched) = row.state {
+                        // Version-less files (GitHub "latest"): the matched release's
+                        // version IS the stick file's version, once the digest agrees.
+                        Text("v\(matched.version)").font(.subheadline).foregroundStyle(.secondary)
                     }
                     if !row.parsed.arch.isEmpty {
                         Text(row.parsed.arch).font(.caption2).padding(3)

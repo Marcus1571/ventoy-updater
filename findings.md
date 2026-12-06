@@ -49,6 +49,18 @@ Incidental live validation: the operator deleted the old `tails-amd64-7.10.img`
 through the app's Delete button right after the img row showed its update offer —
 the guarded delete + rescan worked end to end on a non-ISO file.
 
+## 2026-12-06 — v1.5.0: version display + same-name updates
+
+Operator findings after updating the two Omarchy 4.6 ISOs (both worked): (1) the
+TryOmarchy rows showed no version — the matched release's version is now shown
+next to the name for version-less files once the digest agrees (upToDate carries
+the candidate); (2) downloading the newer TryOmarchy.exe failed with "already
+exists on the volume" — the early-refusal guard assumed ISO updates always
+change the file name. Same-name updates now download to the temp file and go to
+a Replace-only confirmation (GUI) or require --replace (CLI). Verified end to
+end: TryOmarchy.exe updated 0.16.0 → 0.17.0 through that path, then "up to date
+(release v0.17.0)"; the Mac TryOmarchy matches its release v1.5.0.
+
 ## 2026-12-04 — plain files listed alongside ISOs
 
 The stick also holds `tails-amd64-7.10.img`, `.dmg`/`.exe` installers, a torrent

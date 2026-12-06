@@ -65,17 +65,17 @@ public enum UpdateChecker {
             if let sha = newest.sha256, !sha.isEmpty {
                 let disk = try? diskSHA256(of: parsed.fileURL)
                 return disk == sha.lowercased()
-                    ? .upToDate
+                    ? .upToDate(newest)
                     : .updateAvailable(newest, lts: nil)
             }
             if let size = newest.sizeBytes {
                 return size == parsed.sizeBytes
-                    ? .upToDate
+                    ? .upToDate(newest)
                     : .updateAvailable(newest, lts: nil)
             }
             return .noMatchingRelease
         }
-        guard VersionCompare.isNewer(newest.version, parsed.version) else { return .upToDate }
+        guard VersionCompare.isNewer(newest.version, parsed.version) else { return .upToDate(newest) }
         // An LTS-track failure must not hide the main offer.
         var lts: UpdateCandidate?
         do { lts = try await latestLTS(for: parsed, rule: rule) } catch { Log.error("LTS check failed for \(parsed.fileName): \(error)") }

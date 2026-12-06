@@ -105,8 +105,8 @@ case "check":
                 case .updateAvailable(let newest, let lts):
                     print("[\(i)] \(iso.displayName)\(versionLabel(iso)) → UPDATE AVAILABLE: v\(newest.version) (\(newest.fileName))")
                     if let lts { print("      or LTS: v\(lts.version) (\(lts.fileName)) — download \(i) --lts") }
-                case .upToDate:
-                    print("[\(i)] \(iso.displayName)\(versionLabel(iso)): up to date")
+                case .upToDate(let matched):
+                    print("[\(i)] \(iso.displayName)\(versionLabel(iso)): up to date\(iso.version.isEmpty ? " (release v\(matched.version))" : "")")
                 default:
                     print("[\(i)] \(iso.displayName)\(versionLabel(iso)): no matching release at source")
                 }
@@ -152,14 +152,20 @@ case "download":
                 return
             }
             let candidate = wantLTS ? lts! : newest
+            let sameName = candidate.fileName == iso.fileName
+            if sameName && !replace {
+                print("\(candidate.fileName) (v\(candidate.version)) carries the same file name as the ISO on the volume — use --replace to update it in place.")
+                sem.signal()
+                return
+            }
             print("Downloading \(candidate.fileName) (v\(candidate.version), \(candidate.sizeBytes.map(humanSize) ?? "unknown size"))…")
-            let temp = try await Downloader.download(candidate: candidate, volume: volume) { written, expected in
+            let temp = try await Downloader.download(candidate: candidate, volume: volume, progress: { written, expected in
                 if let expected {
                     FileHandle.standardError.write(Data("\(humanSize(written)) / \(humanSize(expected))\r".utf8))
                 } else {
                     FileHandle.standardError.write(Data("\(humanSize(written))\r".utf8))
                 }
-            }
+            }, updating: iso.fileURL)
             print("\nDownloaded and verified: \(candidate.fileName)")
             if replace {
                 try Downloader.replace(oldURL: iso.fileURL, downloadedTemp: temp)

@@ -15,8 +15,11 @@ public enum Downloader {
     }()
 
     /// Downloads into a hidden temp folder on the volume; returns the .part temp URL.
+    /// `updating`: the file this download will replace — a same-name update (e.g.
+    /// TryOmarchy.exe → a newer TryOmarchy.exe) must not be refused because the
+    /// destination already holds the old copy.
     public static func download(candidate: UpdateCandidate, volume: VentoyVolume,
-                                progress: @escaping Progress) async throws -> URL {
+                                progress: @escaping Progress, updating oldURL: URL? = nil) async throws -> URL {
         // Windows: the signed link exists only now (fetched at download time, ~24 h valid).
         var url = candidate.url
         var expectedSize = candidate.sizeBytes
@@ -28,7 +31,10 @@ public enum Downloader {
             throw DownloadError.insufficientSpace(free: volume.freeBytes, needed: size + margin)
         }
         // The new release is already on the stick (e.g. an earlier Keep both): don't fetch GBs to fail at the end.
-        if FileManager.default.fileExists(atPath: volume.url.appendingPathComponent(candidate.fileName).path) {
+        let destination = volume.url.appendingPathComponent(candidate.fileName).path
+        let sameNameUpdate = oldURL != nil && oldURL?.path == destination
+        if !sameNameUpdate,
+           FileManager.default.fileExists(atPath: destination) {
             throw DownloadError.destinationExists(candidate.fileName)
         }
         let tempDir = volume.url.appendingPathComponent(".ventoy-updater-tmp", isDirectory: true)
