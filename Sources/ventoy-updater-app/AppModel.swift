@@ -155,6 +155,37 @@ final class AppModel: ObservableObject {
         return alert.runModal() == .alertFirstButtonReturn
     }
 
+    // MARK: - download to a folder
+
+    /// Saves a release to a folder the user picks; the stick is not touched.
+    func save(_ candidate: UpdateCandidate) async {
+        guard let folder = Self.chooseFolder(for: candidate) else { return }
+        busy = true
+        status = "Downloading \(candidate.fileName) to \(folder.path)…"
+        defer { downloadProgress = nil; busy = false }
+        do {
+            let saved = try await Downloader.save(candidate: candidate, to: folder) { written, expected in
+                Task { @MainActor in
+                    self.downloadProgress = (written, expected)
+                }
+            }
+            status = "Saved \(saved.path)."
+        } catch {
+            status = "Download failed: \(error.localizedDescription)"
+        }
+    }
+
+    static func chooseFolder(for candidate: UpdateCandidate) -> URL? {
+        let size = candidate.sizeBytes.map { ", " + ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? ""
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.message = "Choose a folder for \(candidate.fileName) (v\(candidate.version)\(size))"
+        panel.prompt = "Download"
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
     // MARK: - delete an ISO
 
     func delete(_ row: Row) async {

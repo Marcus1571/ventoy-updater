@@ -73,6 +73,14 @@ public enum UpdateState: Hashable {
     case unknown               // no catalog rule matched
     case plainFile             // a non-ISO file (.img, .dmg, .torrent, …): listed + deletable, never checked
     case checkFailed(String)
+
+    /// The newest release the check found, whether or not the stick already has it.
+    public var newest: UpdateCandidate? {
+        switch self {
+        case .upToDate(let release), .updateAvailable(let release, _): return release
+        default: return nil
+        }
+    }
 }
 
 /// One mounted Ventoy data volume.

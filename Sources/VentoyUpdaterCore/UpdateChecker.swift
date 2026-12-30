@@ -30,7 +30,7 @@ public enum UpdateChecker {
     static let archFilterTokens: [String: [String]] = [
         "x86_64": ["amd64", "x86_64", "x64", "x64v1", "x64v2", "x64v3", "64bit"],
         "aarch64": ["arm64", "aarch64"],
-        "i386": ["i386", "i686", "x86", "32bit"],
+        "i386": ["i386", "i686", "x86", "x32", "x32v1", "32bit"],
     ]
 
     /// Returns the newest matching release (any track), or nil when nothing matches.
@@ -164,7 +164,8 @@ public enum UpdateChecker {
         }
         // Same variant only: never offer a desktop ISO as the update for a
         // live-server one, or netinst for DVD-1 (Replace would swap the image type).
-        if !parsed.variant.isEmpty {
+        // With a variantPattern, "no variant" is an edition too (plain Bodhi is not AppPack).
+        if !parsed.variant.isEmpty || rule.variantPattern != nil {
             candidates = candidates.filter { variantMatches($0.name, parsed.variant, rule: rule) }
         }
         candidates = candidates.filter { !isPrerelease(version(of: $0.name, rule: rule)) }
@@ -353,7 +354,7 @@ public enum UpdateChecker {
     /// must not match `Xfce_ahs`); otherwise the variant must appear as a token.
     static func variantMatches(_ name: String, _ variant: String, rule: DistroRule) -> Bool {
         if let pattern = rule.variantPattern {
-            return Regex.firstGroup(name, pattern)?.lowercased() == variant
+            return (Regex.firstGroup(name, pattern)?.lowercased() ?? "") == variant
         }
         return hrefMatchesVariant(name, variant)
     }

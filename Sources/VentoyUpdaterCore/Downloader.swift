@@ -1,9 +1,10 @@
 import Foundation
+import CoreServices
 import CryptoKit
 
-/// Streams a new ISO directly onto the Ventoy volume (never to the Mac's own
-/// disk), verifies size + published sha256, and finishes with either Replace
-/// (old ISO removed, new one in place) or Keep both.
+/// Streams a new ISO directly onto the Ventoy volume, verifies size + published
+/// sha256, and finishes with either Replace (old ISO removed, new one in place) or
+/// Keep both. `save` is the other destination: a folder the user picked.
 public enum Downloader {
     public typealias Progress = @Sendable (Int64, Int64?) -> Void
 
@@ -20,16 +21,6 @@ public enum Downloader {
     /// destination already holds the old copy.
     public static func download(candidate: UpdateCandidate, volume: VentoyVolume,
                                 progress: @escaping Progress, updating oldURL: URL? = nil) async throws -> URL {
-        // Windows: the signed link exists only now (fetched at download time, ~24 h valid).
-        var url = candidate.url
-        var expectedSize = candidate.sizeBytes
-        if let request = candidate.microsoft {
-            url = try await MicrosoftISO.link(for: request)
-            expectedSize = try? await UpdateChecker.contentLength(of: url)
-        }
-        if let size = expectedSize, size + margin > volume.freeBytes {
-            throw DownloadError.insufficientSpace(free: volume.freeBytes, needed: size + margin)
-        }
         // The new release is already on the stick (e.g. an earlier Keep both): don't fetch GBs to fail at the end.
         let destination = volume.url.appendingPathComponent(candidate.fileName).path
         let sameNameUpdate = oldURL != nil && oldURL?.path == destination
@@ -37,9 +28,53 @@ public enum Downloader {
            FileManager.default.fileExists(atPath: destination) {
             throw DownloadError.destinationExists(candidate.fileName)
         }
-        let tempDir = volume.url.appendingPathComponent(".ventoy-updater-tmp", isDirectory: true)
+        return try await fetch(candidate, into: volume.url, freeBytes: volume.freeBytes, progress: progress)
+    }
+
+    /// Downloads and verifies into any folder the user picked; returns the saved file.
+    /// Never overwrites: an existing file of that name is refused before the download.
+    public static func save(candidate: UpdateCandidate, to folder: URL,
+                            progress: @escaping Progress) async throws -> URL {
+        var destination = folder.appendingPathComponent(candidate.fileName)
+        if FileManager.default.fileExists(atPath: destination.path) {
+            throw DownloadError.destinationExists(candidate.fileName)
+        }
+        // "Important usage" counts the space macOS can purge, but reads 0 off APFS.
+        let space = try folder.resourceValues(forKeys: [.volumeAvailableCapacityKey,
+                                                        .volumeAvailableCapacityForImportantUsageKey])
+        let free = max(Int64(space.volumeAvailableCapacity ?? 0), space.volumeAvailableCapacityForImportantUsage ?? 0)
+        let temp = try await fetch(candidate, into: folder, freeBytes: free, progress: progress)
+        defer {
+            try? FileManager.default.removeItem(at: temp)   // only still there when the move failed
+            cleanupTempDir(of: temp)
+        }
+        try FileManager.default.moveItem(at: temp, to: destination)
+        // Mark as downloaded, as a browser would, so Gatekeeper still vets a .dmg opened on this Mac.
+        var values = URLResourceValues()
+        values.quarantineProperties = [kLSQuarantineTypeKey as String: kLSQuarantineTypeOtherDownload as String]
+        do { try destination.setResourceValues(values) } catch { Log.error("Quarantine flag not set on \(destination.path): \(error)") }
+        Log.info("Saved \(destination.path)")
+        return destination
+    }
+
+    /// Shared by both destinations: streams into `<folder>/.ventoy-updater-tmp/`, then verifies.
+    private static func fetch(_ candidate: UpdateCandidate, into folder: URL, freeBytes: Int64,
+                              progress: @escaping Progress) async throws -> URL {
+        // Windows: the signed link exists only now (fetched at download time, ~24 h valid).
+        var url = candidate.url
+        var expectedSize = candidate.sizeBytes
+        if let request = candidate.microsoft {
+            url = try await MicrosoftISO.link(for: request)
+            expectedSize = try? await UpdateChecker.contentLength(of: url)
+        }
+        if let size = expectedSize, size + margin > freeBytes {
+            throw DownloadError.insufficientSpace(free: freeBytes, needed: size + margin)
+        }
+        let tempDir = folder.appendingPathComponent(".ventoy-updater-tmp", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         let tempFile = tempDir.appendingPathComponent(candidate.fileName + ".part")
+        var verified = false
+        defer { if !verified { cleanupTempDir(of: tempFile) } }
         if FileManager.default.fileExists(atPath: tempFile.path) {
             try FileManager.default.removeItem(at: tempFile)
         }
@@ -76,6 +111,7 @@ public enum Downloader {
             Log.info("SHA256 verified for \(candidate.fileName)")
         }
         Log.info("Download done: \(written) bytes → \(tempFile.path)")
+        verified = true
         return tempFile
     }
 
@@ -198,15 +234,15 @@ public enum DownloadError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .insufficientSpace(let free, let needed):
-            return "Not enough space on the Ventoy volume (free \((free / 1024) / 1024) MB, need \((needed / 1024) / 1024) MB)"
+            return "Not enough free space (free \((free / 1024) / 1024) MB, need \((needed / 1024) / 1024) MB)"
         case .cannotCreateTemp(let path):
-            return "Could not create the temp file on the volume: \(path)"
+            return "Could not create the temp file: \(path)"
         case .sizeMismatch(let expected, let got):
             return "Downloaded size mismatch: expected \(expected) bytes, got \(got)"
         case .hashMismatch:
             return "SHA256 checksum mismatch — the download does not match the published hash"
         case .destinationExists(let name):
-            return "\(name) already exists on the volume"
+            return "\(name) already exists there"
         }
     }
 }

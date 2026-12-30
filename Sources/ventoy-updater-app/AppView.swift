@@ -109,6 +109,12 @@ struct RowView: View {
                     Button("Delete…") { Task { await model.delete(row) } }
                         .controlSize(.small)
                         .disabled(model.busy)
+                    if let newest = row.state.newest {
+                        Button("Download to…") { Task { await model.save(newest) } }
+                            .controlSize(.small)
+                            .disabled(model.busy)
+                            .help("Download \(newest.fileName) to a folder of your choice")
+                    }
                 }
                 Text(row.parsed.fileName).font(.caption).foregroundStyle(.secondary)
             }
@@ -128,6 +134,10 @@ struct RowView: View {
                         Button("Download LTS") { Task { await model.download(row, lts) } }
                             .controlSize(.small)
                             .disabled(model.busy)
+                        Button("Download LTS to…") { Task { await model.save(lts) } }
+                            .controlSize(.small)
+                            .disabled(model.busy)
+                            .help("Download \(lts.fileName) to a folder of your choice")
                     }
                 }
             }

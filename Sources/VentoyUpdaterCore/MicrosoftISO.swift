@@ -33,15 +33,19 @@ enum MicrosoftISO {
         }
         // Old Microsoft names: Win11_25H2_English_x64_v2.iso, Win10_22H2_EnglishInternational_x64v1.iso
         let language = Regex.firstGroup(parsed.fileName, #"[0-9]{2}H[0-9]_([A-Za-z]+)_"#) ?? "English"
-        let arm = parsed.arch == "aarch64"
+        let (archName, archType) = switch parsed.arch {
+        case "aarch64": ("Arm64", 2)
+        case "i386": ("x32", 0)
+        default: ("x64", 1)
+        }
         let prefix = Regex.firstGroup(parsed.fileName, #"^(Win1[01])"#) ?? "Windows"
         // Saved under Microsoft's own historical naming, so the next scan parses it again.
-        let fileName = "\(prefix)_\(version)_\(language)_\(arm ? "Arm64" : "x64").iso"
+        let fileName = "\(prefix)_\(version)_\(language)_\(archName).iso"
         Log.info("Microsoft \(prefix): page version \(version), edition \(edition)")
         return UpdateCandidate(version: version, url: URL(string: page)!, fileName: fileName,
                                sizeBytes: nil, sha256: nil,
                                microsoft: MicrosoftISORequest(editionId: edition, language: language,
-                                                              archType: arm ? 2 : 1))
+                                                              archType: archType))
     }
 
     /// The guarded part: a fresh session, the handshake, the SKU, then the signed link.

@@ -4,7 +4,7 @@ import VentoyUpdaterCore
 // CLI companion: same engine as the GUI, for scripting and quick inspection.
 //   ventoy-updater-cli list
 //   ventoy-updater-cli check
-//   ventoy-updater-cli download <index> [--lts] [--replace]
+//   ventoy-updater-cli download <index> [--lts] [--replace | --to <folder>]
 //   ventoy-updater-cli delete <index> [--yes]
 
 let args = Array(CommandLine.arguments.dropFirst())
@@ -17,9 +17,11 @@ func usage() -> Never {
     Usage:
       list                        Parse every ISO on the Ventoy volume
       check                       Also ask each catalog rule for a newer release
-      download <index> [--lts] [--replace]
+      download <index> [--lts] [--replace | --to <folder>]
                                   Download the newer ISO onto the Ventoy volume;
-                                  --replace swaps it in once verified
+                                  --replace swaps it in once verified;
+                                  --to saves the newest release in <folder> instead,
+                                  even when the one on the volume is up to date
       delete <index> [--yes]      Permanently remove an ISO from the Ventoy volume;
                                   refuses without --yes
     """)
@@ -123,6 +125,15 @@ case "download":
     guard args.count >= 2, let index = Int(args[1]) else { usage() }
     let replace = args.contains("--replace")
     let wantLTS = args.contains("--lts")
+    var folder: URL?
+    if let flag = args.firstIndex(of: "--to") {
+        guard args.indices.contains(flag + 1), !replace else { usage() }
+        folder = URL(fileURLWithPath: args[flag + 1], isDirectory: true)
+    }
+    let progress: Downloader.Progress = { written, expected in
+        let total = expected.map { " / \(humanSize($0))" } ?? ""
+        FileHandle.standardError.write(Data("\(humanSize(written))\(total)\r".utf8))
+    }
     guard let volume = pickVolume() else { exit(1) }
     let all = rows(volume: volume)
     guard all.indices.contains(index) else {
@@ -141,7 +152,23 @@ case "download":
     }
     Task {
         do {
-            guard case .updateAvailable(let newest, let lts) = try await UpdateChecker.state(for: iso, rule: rule) else {
+            let state = try await UpdateChecker.state(for: iso, rule: rule)
+            if let folder {
+                var release = state.newest
+                if wantLTS {
+                    if case .updateAvailable(_, let lts) = state { release = lts } else { release = nil }
+                }
+                guard let release else {
+                    print("\(iso.displayName)\(versionLabel(iso)): no \(wantLTS ? "separate LTS offer" : "matching release at source")")
+                    exit(1)
+                }
+                print("Downloading \(release.fileName) (v\(release.version), \(release.sizeBytes.map(humanSize) ?? "unknown size"))…")
+                let saved = try await Downloader.save(candidate: release, to: folder, progress: progress)
+                print("\nSaved \(saved.path)")
+                sem.signal()
+                return
+            }
+            guard case .updateAvailable(let newest, let lts) = state else {
                 print("\(iso.displayName)\(versionLabel(iso)): no newer release")
                 sem.signal()
                 return
@@ -159,13 +186,8 @@ case "download":
                 return
             }
             print("Downloading \(candidate.fileName) (v\(candidate.version), \(candidate.sizeBytes.map(humanSize) ?? "unknown size"))…")
-            let temp = try await Downloader.download(candidate: candidate, volume: volume, progress: { written, expected in
-                if let expected {
-                    FileHandle.standardError.write(Data("\(humanSize(written)) / \(humanSize(expected))\r".utf8))
-                } else {
-                    FileHandle.standardError.write(Data("\(humanSize(written))\r".utf8))
-                }
-            }, updating: iso.fileURL)
+            let temp = try await Downloader.download(candidate: candidate, volume: volume,
+                                                     progress: progress, updating: iso.fileURL)
             print("\nDownloaded and verified: \(candidate.fileName)")
             if replace {
                 try Downloader.replace(oldURL: iso.fileURL, downloadedTemp: temp)
