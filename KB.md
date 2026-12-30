@@ -9,7 +9,8 @@
 | List other files | `VentoyDisk.otherFiles(in:)` / `.allFiles(in:)` — every other top-level file (.img, .dmg, .torrent, .pdf, …) in the same alphabetical list; tagged "file" in the row, and update-checked only when the matched rule opts the extension in via `plainFileExts` (Tails `.img` via its latest.json img path, Omarchy's Mac installer `.dmg` via omarchy.org) |
 | Parse a file name | `ISOParser.parse(fileName:sizeBytes:fileURL:catalog:)` → OS name, version, arch, variant; generic fallback keeps unknown names visible |
 | Check for a newer release | `UpdateChecker.state(for:rule:)` → up to date / no matching release / update (+ optional LTS alternative); built on `latest` and `latestLTS` |
-| Download onto the stick | `Downloader.download(candidate:volume:progress:)` — streams into `<volume>/.ventoy-updater-tmp/<name>.part` |
+| Download onto the stick | `Downloader.download(candidate:volume:progress:)` — streams into `<volume>/.ventoy-updater-tmp/<name>.part` (the folder is removed when done or failed) |
+| Download to a folder | `Downloader.save(candidate:to:progress:)` — the newest release (or the LTS offer) into any folder, same verification as the stick path; refuses to overwrite, checks that disk's free space, sets the quarantine flag. GUI "Download to…" shows once the check found a release; rows without a source have no button |
 | Finish the update | `Downloader.replace(oldURL:downloadedTemp:)` or `.keepBoth(...)` — old ISO only removed *after* the new one is on the volume and verified |
 | Delete a file | `VentoyDisk.deleteFile(at:)` (ISOs via `deleteISO`) — refuses anything that is not a top-level file in a fresh listing on a freshly discovered Ventoy volume; removes the AppleDouble `._<name>` sidecar too. GUI asks first; CLI needs `--yes` |
 
@@ -50,7 +51,8 @@ order the array most-specific first), `notMatch` (optional exclusions),
   not the last segment (`…/releases/{dir}release/`); without it the dir is appended
 
 With a rule `variantPattern`, a candidate's own extracted variant must *equal* the ISO's
-(MX `xfce` never matches `Xfce_ahs`). Without one, candidates must carry the parsed variant as a token (`live-server` never
+(MX `xfce` never matches `Xfce_ahs`; an ISO without a variant matches only candidates
+without one, so plain Bodhi never gets `apppack`). Without one, candidates must carry the parsed variant as a token (`live-server` never
 gets `desktop`, `dvd` never gets `netinst`). When nothing matches, the row reads
 "no matching release at source", not "up to date".
 - `variantPreference`: fedoraReleases only, when the disk ISO has no parseable variant
@@ -91,8 +93,8 @@ Every source verified live 2026-12-04 (see `findings.md`).
   `getskuinformationbyproductedition` (profile `606624d44113`) → SKU whose `Language`
   matches the file name's language token (`EnglishInternational` = "English (United
   Kingdom)") → `GetProductDownloadLinksBySku` with a windows11 Referer → the option whose
-  `DownloadType` is 1 (x64) or 2 (arm64). The signed link lasts ~24 h; size comes from HEAD.
-- The file is saved as `Win11_<ver>_<Language>_x64.iso` (Microsoft's historical naming),
+  `DownloadType` is 0 (x32, Windows 10 only), 1 (x64) or 2 (arm64). The signed link lasts ~24 h; size comes from HEAD.
+- The file is saved as `Win11_<ver>_<Language>_x64.iso` (`_x32`, `_Arm64`) (Microsoft's historical naming),
   not the link's `Windows11_Client_x64_en-us_<build>.iso`, so the next scan parses it.
 - Without the ov-df step the link request fails with `ErrorSettings.SentinelReject`;
   repeated rejects can block an IP for ~24 h, which is why checks never run the handshake.
@@ -104,7 +106,7 @@ Every source verified live 2026-12-04 (see `findings.md`).
 
 ```bash
 swift build -c release                 # the first Mac-side step
-.build/release/ventoy-updater-cli list|check|download <index> [--lts] [--replace]|delete <index> [--yes]
+.build/release/ventoy-updater-cli list|check|download <index> [--lts] [--replace | --to <folder>]|delete <index> [--yes]
 ./Scripts/make-bundle.sh               # → build/Ventoy Updater.app (ad-hoc, dev)
 ./Scripts/make-dmg.sh                  # → build/dist/VentoyUpdater-<version>.dmg
                                        #   (Developer ID signed, notarized, stapled)

@@ -1,5 +1,23 @@
 # findings
 
+## 2026-12-30 — v1.6.0: Download to… (save to a folder)
+
+- Live saves, compared byte for byte with the stick's copies: Omarchy-Mac-Installer-2.4.2.dmg
+  (CLI) and TryOmarchy.exe (GUI into ~/Downloads, published sha256 checked). Existing file, missing
+  folder and too little space are refused; nothing is left behind after a failure.
+- The stick path was refactored (shared `fetch`), and nothing on the stick had an update,
+  so keep both / replace / same-name replace / bad hash were run by a throwaway test
+  against a temp folder posing as the volume: all passed. Not re-run on the real stick.
+- Audit of all 29 rows (file on the stick vs the file the button would fetch) found two
+  wrong matches, invisible while a row only says "up to date": plain Bodhi → AppPack,
+  Win10 x32 → x64. Both fixed; partial downloads confirm `bodhi-7.0.0-64.iso` and
+  Microsoft's `Win10_22H2_English_x32v1.iso` (4.31 GB, `CD001` at 0x8001). Win10 names
+  differ from the stick's only by Microsoft's `v1` suffix.
+- "Download LTS to…" was not seen live: no row had an LTS offer that day.
+- Two copies of the app running: System Events' `first process whose unix id is N`
+  answered for the other copy (same bundle id). `AXUIElementCreateApplication(pid)` hits
+  the right one.
+
 ## 2026-12-04 — githubReleases kind: TryOmarchy (Mac) and (Windows) now check
 
 The TryOmarchy files are published on GitHub as `releases/latest/download/…` —

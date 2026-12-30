@@ -14,7 +14,7 @@ A native macOS app for keeping the ISOs on a [Ventoy](https://href.li/?https://w
 current. Plug the stick in and it reads the ISOs — not just file names, but the real
 OS, version, architecture and variant carried in each name — checks each distro's
 official source for a newer release, and downloads the new ISO **straight onto the
-Ventoy volume**, never onto the Mac. At the end you choose: **Replace** (old ISO gone,
+Ventoy volume**, without a detour through the Mac. At the end you choose: **Replace** (old ISO gone,
 new one in place) or keep both.
 
 It ships with verified update rules for Ubuntu and its Kubuntu, Xubuntu and Lubuntu
@@ -24,8 +24,12 @@ plus Windows 10 and 11 straight from Microsoft's own download service ([how](KB.
 parsing engine and every rule live in one editable catalog — [KB.md](KB.md) documents
 the schema, [STATUS.md](STATUS.md) where development stands.
 
+Want an image somewhere else? **Download to…** on any row saves the current release from
+its official source into [a folder of your choice](KB.md#feature-map), so you never have
+to hunt for it on the distro's website.
+
 Also included: a scriptable CLI with the same engine (`list`, `check`,
-`download <index> [--lts] [--replace]`, `delete <index> [--yes]`), and a guarded way to
+`download <index> [--lts] [--replace | --to <folder>]`, `delete <index> [--yes]`), and a guarded way to
 remove an ISO you no longer want — a Delete button per row in the GUI (confirmation
 first) or the CLI — see [KB.md#running](KB.md#running).
 

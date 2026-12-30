@@ -13,8 +13,9 @@ which still apply everywhere regardless of project.
 A native macOS app (SwiftPM, no Xcode project) that scans a mounted Ventoy USB disk,
 parses each ISO into OS / version / architecture / variant from its file name, checks
 each distro's official source for a newer release, downloads the new ISO **directly
-onto the Ventoy volume** (never the Mac's own disk), and finally offers Replace
-(old ISO removed, new one in place) or Keep both.
+onto the Ventoy volume** (never staged on the Mac's own disk), and finally offers Replace
+(old ISO removed, new one in place) or Keep both. "Download to…" saves a release to a
+folder the user picks instead.
 
 ## Layout
 
@@ -31,7 +32,7 @@ onto the Ventoy volume** (never the Mac's own disk), and finally offers Replace
     whole disk carries Ventoy's 32 MiB marker partition, named VTOYEFI or MBR type 0xEF),
     plus the guarded `deleteISO(at:)` for removing a listed ISO (with its AppleDouble sidecar).
   - `Downloader.swift` — chunked download into a hidden `.ventoy-updater-tmp/` on the
-    volume, size + sha256 verification, `replace` / `keepBoth`.
+    volume, size + sha256 verification, `replace` / `keepBoth`; `save` for a user-picked folder.
 - `Sources/ventoy-updater-app/` — AppKit/SwiftUI GUI (`main.swift` + AppDelegate +
   AppModel + AppView).
 - `Sources/ventoy-updater-cli/` — scriptable companion (`list`, `check`, `download`,

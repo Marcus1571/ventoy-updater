@@ -1,5 +1,32 @@
 # CHANGELOG
 
+## 1.6.0 — 2026-12-30
+
+New: **Download to…** on every row whose source was found, up to date or not, saves
+that release to a folder you pick on the Mac or any disk. Two wrong-image fixes.
+
+Behavior changes:
+- `Sources/VentoyUpdaterCore/Downloader.swift` — new `save(candidate:to:progress:)`:
+  same streaming and size + sha256 verification as the stick path (now the shared
+  private `fetch`), free-space check on the chosen disk, refuses to overwrite, sets the
+  quarantine flag like a browser so Gatekeeper still vets a `.dmg`. The hidden
+  `.ventoy-updater-tmp/` folder is now removed after a failed download too (it stayed
+  behind, empty). Error texts no longer say "on the volume".
+- `Sources/ventoy-updater-app/AppView.swift`, `AppModel.swift` — the "Download to…"
+  button after Delete… (and "Download LTS to…" next to an LTS offer); the folder dialog
+  names the file, version and size.
+- `Sources/ventoy-updater-cli/main.swift` — `download <index> --to <folder>`.
+- `Sources/VentoyUpdaterCore/UpdateChecker.swift` — fix: a plain edition matched any
+  edition when the rule has a `variantPattern`, so `bodhi-7.0.0-64.iso` was matched to
+  `…-apppack.iso`. "No variant" is now matched as its own edition.
+- `Sources/VentoyUpdaterCore/ISOParser.swift`, `MicrosoftISO.swift`, `UpdateChecker.swift`
+  — fix: Microsoft's `x32` was not a known arch token, so a 32-bit Windows 10 ISO was
+  offered the 64-bit one. It now reads as i386 and requests the 32-bit link.
+
+No behavior change:
+- `Sources/VentoyUpdaterCore/Models.swift` — `UpdateState.newest`, shared by app and CLI.
+- `README.md`, `KB.md`, `AGENTS.md`, `STATUS.md`, `findings.md` — updated.
+
 ## 1.5.0 — 2026-12-06
 
 Behavior changes: versions shown for version-less files, same-name updates

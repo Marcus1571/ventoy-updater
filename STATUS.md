@@ -1,6 +1,11 @@
 # STATUS
 
-## Now (v1.5.0 — versions shown for GitHub-latest files; same-name updates work; ⌘R + startup check)
+## Now (v1.6.0 — Download to…: save any listed release to a folder of your choice)
+
+1.6.0 adds a "Download to…" button to every row whose source was found (CLI:
+`download <index> --to <folder>`), and fixes two rows that matched the wrong image
+(plain Bodhi → AppPack, Windows 10 x32 → x64). Verified in the app and the CLI:
+`findings.md`, 2026-12-30.
 
 Clean `swift build -c release` (macOS 27.2, arm64, no warnings). App bundle launches
 and lists the stick; CLI `list` / `check` / `download` verified against a real Ventoy
@@ -56,7 +61,7 @@ The 0.2.x verified state, unchanged:
   (amd64, arm64) and netinst → 13.8.0 same variant; Tails → 7.18; Mint up to date.
 - Downloads onto the stick, Keep both: Debian netinst 13.8.0 (size-verified) and
   Tails 7.18 (sha256-verified). Both new ISOs are now on the stick next to the old ones.
-- Early refusal when the new file already exists on the volume.
+- Early refusal when the new file already exists at the destination.
 
 Not yet exercised by hand:
 - **Replace** on the stick (deletes the old ISO; ordering reviewed and guarded, but not
@@ -72,7 +77,7 @@ Not yet exercised by hand:
   on the stick; only a re-download of the same file clears it.
 - `.img` files (Tails ships one) are not listed; ISOs only.
 - After Keep both, the old ISO still shows "update available"; downloading it again is
-  refused with "already exists on the volume". A "newer copy already on stick" state
+  refused with "already exists there". A "newer copy already on stick" state
   would be clearer.
 - No unit tests; the live `check` against the stick is the regression check today.
 - App icon since 0.2.4. Ad-hoc signing only; notarization pipeline (publish-macos-app)
