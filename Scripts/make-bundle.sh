@@ -10,10 +10,13 @@ APP="build/Ventoy Updater.app"
 BIN="build/Ventoy Updater.app/Contents/MacOS"
 rm -rf "$APP"
 mkdir -p build
-mkdir -p "$BIN" "$APP/Contents/Resources"
+mkdir -p "$BIN" "$APP/Contents/Resources" "$APP/Contents/Frameworks"
 
 cp .build/release/ventoy-updater-app "$BIN/Ventoy Updater"
 cp .build/release/ventoy-updater-cli "$BIN/ventoy-updater-cli"
+# Sparkle (self-update) is a dynamic framework with its own helpers: embed it whole.
+cp -R .build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework "$APP/Contents/Frameworks/"
+install_name_tool -add_rpath "@executable_path/../Frameworks" "$BIN/Ventoy Updater"
 cp Sources/VentoyUpdaterCore/Resources/Catalog.json "$APP/Contents/Resources/Catalog.json"
 
 # App icon: Ventoy's logo (pinned commit + sha256, fetched at build time so no binary
@@ -34,6 +37,8 @@ else
 fi
 
 VERSION="${VERSION:-$(git describe --tags --always 2>/dev/null || echo "0.0.0-dev")}"
+# Sparkle compares CFBundleVersion with the appcast's integer: 1.7.0 -> 10700 (same formula in make-appcast.sh).
+BUILD_NUMBER="$(echo "${VERSION#v}" | awk -F. '{print $1*10000+$2*100+$3}')"
 
 # Signing: pass SIGN_IDENTITY="Developer ID Application: …" for the distribution
 # build (make-dmg.sh) — it gets the hardened runtime + timestamp that Apple
@@ -58,12 +63,17 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundleExecutable</key><string>Ventoy Updater</string>
     <key>CFBundleIdentifier</key><string>org.ventoy-updater.app</string>
     <key>CFBundleShortVersionString</key><string>${VERSION}</string>
-    <key>CFBundleVersion</key><string>${VERSION}</string>
+    <key>CFBundleVersion</key><string>${BUILD_NUMBER}</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>NSHumanReadableCopyright</key><string>© 2026 Marcus1571</string>
+    <key>SUFeedURL</key><string>https://raw.githubusercontent.com/Marcus1571/ventoy-updater/main/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>4X6j0DXdJCmcxqe3fkMKWxKuuHhhM+rYrK5LauHe9UA=</string>
+    <key>SUEnableAutomaticChecks</key><true/>
+    <key>SUScheduledCheckInterval</key><integer>604800</integer>
+    <key>SUAutomaticallyUpdate</key><true/>
     ${ICON_KEY}
 </dict>
 </plist>
@@ -79,9 +89,11 @@ fi
 
 if [ "$DIST_SIGN" = 1 ]; then
     # Nested code must be signed before the bundle or notarization fails on it.
+    codesign --force --options runtime --timestamp --deep --sign "$SIGN_IDENTITY" "$APP/Contents/Frameworks/Sparkle.framework"
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP/Contents/MacOS/ventoy-updater-cli"
     codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY" "$APP"
 else
+    codesign --force --deep --sign - "$APP/Contents/Frameworks/Sparkle.framework"
     codesign --force --sign - "$APP"
 fi
 echo "Built $APP (version ${VERSION})"

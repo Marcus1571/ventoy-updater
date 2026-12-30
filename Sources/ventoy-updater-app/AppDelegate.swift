@@ -1,4 +1,5 @@
 import AppKit
+import Sparkle
 import SwiftUI
 import VentoyUpdaterCore
 
@@ -7,6 +8,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel()
     var window: NSWindow?
     var aboutWindow: NSWindow?
+    /// Updates of the app itself. Nil for a bare-binary run: Sparkle can only update a bundled app.
+    let updater = Bundle.main.bundleIdentifier == nil ? nil
+        : SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
 
     override init() {
         super.init()
@@ -20,7 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         window.center()
         window.isReleasedWhenClosed = false   // AppKit default true: closing must not deallocate what ARC owns
         self.window = window
-        NSApp.mainMenu = Self.buildMenu()
+        NSApp.mainMenu = Self.buildMenu(updater: updater)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -43,7 +47,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    /// App-menu "Check for Updates" (⌘R): same full check as the toolbar button.
+    /// App-menu "Check Images for Updates" (⌘R): same full check as the toolbar button.
     @objc func checkForUpdates() {
         guard !model.busy else { return }
         Task { await model.checkAll() }
@@ -64,7 +68,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    static func buildMenu() -> NSMenu {
+    static func buildMenu(updater: SPUStandardUpdaterController?) -> NSMenu {
         let mainMenu = NSMenu()
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
@@ -72,10 +76,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appItem.submenu = appMenu
         appMenu.addItem(withTitle: "About Ventoy Updater",
                         action: #selector(showAbout), keyEquivalent: ",")
+        if let updater {
+            appMenu.addItem(withTitle: "Check for Updates…",
+                            action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
+                            keyEquivalent: "").target = updater
+        }
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Show Ventoy Updater",
                         action: #selector(showMainWindow), keyEquivalent: "1")
-        appMenu.addItem(withTitle: "Check for Updates",
+        appMenu.addItem(withTitle: "Check Images for Updates",
                         action: #selector(checkForUpdates), keyEquivalent: "r")
         appMenu.addItem(withTitle: "Quit Ventoy Updater",
                         action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")

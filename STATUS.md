@@ -1,6 +1,10 @@
 # STATUS
 
-## Now (v1.6.0 — Download to…: save any listed release to a folder of your choice)
+## Now (v1.7.0 — the app updates itself; Download to… saves any listed release to a folder)
+
+1.7.0 adds self-update through Sparkle ("Check for Updates…" in the app menu, plus a
+weekly check); the images check is now "Check Images for Updates" (⌘R). Versions up to
+1.6.0 cannot update themselves: 1.7.0 has to be installed by hand once.
 
 1.6.0 adds a "Download to…" button to every row whose source was found (CLI:
 `download <index> --to <folder>`), and fixes two rows that matched the wrong image
@@ -38,7 +42,7 @@ file hashed against the release's published sha256 — TryOmarchy (Mac) and
 1.5.0 shows the matched release's version next to the name for those rows
 ("TryOmarchy (Windows) v0.17.0"), makes same-name updates downloadable (the
 old "already exists on the volume" refusal is gone; the GUI offers Replace,
-the CLI requires --replace), adds a Check for Updates menu item (⌘R) and
+the CLI requires --replace), adds a Check for Updates menu item (⌘R; images only, renamed in 1.7.0) and
 checks all sources automatically at startup.
 - GUI: per-row "Delete…" button, guarded by a destructive confirmation dialog, then
   a rescan. CLI: `delete <index>` prints what would go and refuses without `--yes`.

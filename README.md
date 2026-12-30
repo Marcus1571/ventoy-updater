@@ -38,7 +38,8 @@ first) or the CLI — see [KB.md#running](KB.md#running).
 Download the DMG from the [Releases page](https://github.com/Marcus1571/ventoy-updater/releases)
 (latest), open it, and drag **Ventoy Updater** into Applications. It is Developer ID
 signed and notarized, so Gatekeeper opens it normally on any Mac. Plug in a Ventoy
-stick and the app lists what's on it.
+stick and the app lists what's on it. From 1.7.0 on, the app
+[updates itself](KB.md#app-updates-sparkle).
 
 ## Build from source
 

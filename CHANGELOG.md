@@ -1,5 +1,24 @@
 # CHANGELOG
 
+## 1.7.0 — 2026-12-30
+
+New: the app updates itself. "Check for Updates" only ever checked the images on the
+stick, so 1.5.0 said "Everything is up to date" with 1.6.0 released.
+
+Behavior changes:
+- `Package.swift`, `Package.resolved` — Sparkle 2 (resolved 2.11.2), as in the sibling apps.
+- `Sources/ventoy-updater-app/AppDelegate.swift` — app menu: **Check for Updates…** now
+  updates the app; the images check is renamed **Check Images for Updates** (⌘R). The
+  updater exists only in the bundled app, not in a bare-binary run.
+- `Sources/ventoy-updater-app/AppModel.swift` — footer reads "All images are up to date."
+- `Scripts/make-bundle.sh` — embeds and signs Sparkle.framework; `SU*` keys (feed =
+  `appcast.xml` on main, the suite's shared EdDSA key, weekly check, automatic install);
+  `CFBundleVersion` is now an integer (1.7.0 → 10700), which Sparkle's comparison needs.
+- `Scripts/make-appcast.sh` (new), `appcast.xml` (new, generated) — the signed update feed.
+
+No behavior change:
+- `README.md`, `KB.md`, `AGENTS.md`, `STATUS.md`, `findings.md` — updated.
+
 ## 1.6.0 — 2026-12-30
 
 New: **Download to…** on every row whose source was found, up to date or not, saves

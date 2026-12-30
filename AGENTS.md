@@ -45,6 +45,9 @@ folder the user picks instead.
 - `Scripts/make-dmg.sh` — distribution build: Developer ID signing, DMG, notarization
   and stapling through the shared `diskledplus-notary` keychain profile (same
   pipeline as the other apps).
+- `Scripts/make-appcast.sh` — writes `appcast.xml`, the feed the app updates itself from.
+  Run and push it after every release, once the DMG is live (`KB.md`, "App updates");
+  without it, installed copies never see the release.
 - `Scripts/make-qr.swift` — regenerates `assets/paypal-qr.png` (committed,
   self-verifying) for the About page's PayPal donation card.
 

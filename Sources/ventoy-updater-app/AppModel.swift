@@ -84,7 +84,7 @@ final class AppModel: ObservableObject {
                 entries[index].state = .checkFailed(error.localizedDescription)
             }
         }
-        status = updates == 0 ? "Everything is up to date."
+        status = updates == 0 ? "All images are up to date."
             : "\(updates) update(s) available."
     }
 
