@@ -1,5 +1,14 @@
 # findings
 
+## 2026-12-30 — v1.7.0: self-update verified end to end
+
+The operator clicked Check for Updates in 1.5.0 after the 1.6.0 release and was told
+"Everything is up to date": the item only checked the stick, and the app had no updater.
+Sparkle ported from diskled-plus. Test: a Developer ID build stamped 1.6.9 in a temp folder →
+Check for Updates… → "1.7.0 is now available" → Install Update → relaunched as 1.7.0
+(build 10700), notarized; a second check says "You're up to date". The weekly automatic
+check was not waited for.
+
 ## 2026-12-30 — v1.6.0: Download to… (save to a folder)
 
 - Live saves, compared byte for byte with the stick's copies: Omarchy-Mac-Installer-2.4.2.dmg
