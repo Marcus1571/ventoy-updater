@@ -1,0 +1,21 @@
+<?xml version="1.0" standalone="yes"?>
+<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>Ventoy Updater</title>
+    <link>https://raw.githubusercontent.com/Marcus1571/ventoy-updater/main/appcast.xml</link>
+    <description>Most recent Ventoy Updater releases.</description>
+    <language>en</language>
+    <item>
+      <title>Version 1.7.0</title>
+      <pubDate>Wed, 30 Dec 2026 12:26:48 GMT</pubDate>
+      <sparkle:releaseNotesLink>https://github.com/Marcus1571/ventoy-updater/releases/tag/v1.7.0</sparkle:releaseNotesLink>
+      <enclosure url="https://github.com/Marcus1571/ventoy-updater/releases/download/v1.7.0/VentoyUpdater-1.7.0.dmg"
+                 sparkle:version="10700"
+                 sparkle:shortVersionString="1.7.0"
+                 sparkle:edSignature="cajhl9taUq6JZMmR25I0Q2vjKVGTQLcSIk6vhLqt1aWHUt6ZBMR37yVauBj2taIxlAQPes3jxq87ix9vhmROAg=="
+                 length="3029056"
+                 type="application/octet-stream" />
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+    </item>
+  </channel>
+</rss>
